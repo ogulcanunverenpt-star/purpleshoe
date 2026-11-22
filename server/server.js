@@ -298,6 +298,20 @@ for (const filename of ['index.html', 'index.js', 'index.pck', 'index.wasm', 'in
     throw new Error(`Missing web client file: ${filename}`);
   }
 }
+app.get(['/', '/index.html'], (req, res, next) => {
+  fs.readFile(path.join(webClientDir, 'index.html'), 'utf8', (error, html) => {
+    if (error) return next(error);
+    if (!/<\/head\s*>/i.test(html)) return next(new Error('Web client HTML has no closing head tag.'));
+    const page = html.replace(/<\/head\s*>/i, '<script>window.PURPLESHOE_WEB_PROXY = true;</script>\n</head>');
+    res.set({
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Embedder-Policy': 'require-corp',
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'no-store'
+    });
+    return res.type('html').send(page);
+  });
+});
 app.use(express.static(webClientDir, {
   setHeaders(res, filename) {
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');

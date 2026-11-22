@@ -18,6 +18,7 @@ COPY --chown=node:node views ./views
 COPY --chown=node:node web-client ./web-client
 COPY --chown=node:node purpleshoelinux/voip-3d.pck ./purpleshoelinux/voip-3d.pck
 COPY --chown=node:node --chmod=755 purpleshoelinux/voip-3d.x86_64 ./purpleshoelinux/voip-3d.x86_64
+COPY --chown=node:node purpleshoelinux/*.so ./purpleshoelinux/
 RUN mkdir -p /app/uploads && chown node:node /app/uploads
 
 USER node

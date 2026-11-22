@@ -72,7 +72,7 @@ test('panel sockets require authentication and keep private messages private', {
   }
   fs.cpSync(path.join(serverDir, 'views'), path.join(dir, 'views'), { recursive: true });
   fs.mkdirSync(path.join(dir, 'web-client'));
-  fs.writeFileSync(path.join(dir, 'web-client', 'index.html'), '<script>window.PURPLESHOE_WEB_PROXY = true</script>');
+  fs.writeFileSync(path.join(dir, 'web-client', 'index.html'), '<!doctype html><html><head><title>Game</title></head><body>Game</body></html>');
   for (const file of ['index.js', 'index.pck', 'index.wasm', 'index.png', 'index.icon.png',
     'index.apple-touch-icon.png', 'index.audio.worklet.js', 'index.audio.position.worklet.js']) {
     fs.writeFileSync(path.join(dir, 'web-client', file), 'test');
@@ -116,11 +116,15 @@ test('panel sockets require authentication and keep private messages private', {
   }, () => `Server did not start: ${output}`, 15000);
   const base = `http://127.0.0.1:${port}`;
 
-  const homepage = await fetch(`${base}/`);
-  assert.equal(homepage.status, 200);
-  assert.equal(homepage.headers.get('cross-origin-opener-policy'), 'same-origin');
-  assert.equal(homepage.headers.get('cross-origin-embedder-policy'), 'require-corp');
-  assert.match(await homepage.text(), /window\.PURPLESHOE_WEB_PROXY = true/);
+  for (const pathname of ['/', '/index.html']) {
+    const homepage = await fetch(`${base}${pathname}`);
+    assert.equal(homepage.status, 200);
+    assert.equal(homepage.headers.get('cross-origin-opener-policy'), 'same-origin');
+    assert.equal(homepage.headers.get('cross-origin-embedder-policy'), 'require-corp');
+    assert.equal(homepage.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(homepage.headers.get('cache-control'), 'no-store');
+    assert.match(await homepage.text(), /window\.PURPLESHOE_WEB_PROXY = true/);
+  }
   const wasm = await fetch(`${base}/index.wasm`);
   assert.equal(wasm.status, 200);
   assert.match(wasm.headers.get('content-type'), /^application\/wasm/);

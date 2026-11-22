@@ -16,6 +16,7 @@ if (cluster.isPrimary) {
   const sharedRooms = new Map();
   const startingRooms = new Map();
   const reservedPorts = new Map();
+  let overlandRestartTimer;
   const sharedRoomModes = {
     plaza: { mode: 'conference', minutes: 60, port: 12900 },
     match: { mode: 'match', minutes: 10, port: 12899 },
@@ -40,6 +41,19 @@ if (cluster.isPrimary) {
   }
   const serverHost = process.env.SERVER_HOST || '127.0.0.1';
 
+  function scheduleOverlandRestart() {
+    if (shuttingDown || overlandRestartTimer) return;
+    overlandRestartTimer = setTimeout(async () => {
+      overlandRestartTimer = null;
+      try {
+        await startSharedRoom('overland', sharedRoomModes.overland);
+      } catch (error) {
+        console.error('[Cluster Primary] Could not restart open world:', error);
+        scheduleOverlandRestart();
+      }
+    }, 5000);
+  }
+
   function sendSharedRoomResponse(worker, requestId, room, error = '') {
     if (worker.isConnected()) {
       worker.send({ type: 'shared-room-response', requestId, room, error });
@@ -59,7 +73,7 @@ if (cluster.isPrimary) {
 
   async function doStartSharedRoom(roomKey, settings) {
     let room = sharedRooms.get(roomKey);
-    if (room && room.idleMonitor.stopping) {
+    if (room && room.idleMonitor && room.idleMonitor.stopping) {
       await room.idleMonitor.stopping;
       room = sharedRooms.get(roomKey);
     }
@@ -85,8 +99,8 @@ if (cluster.isPrimary) {
         host: serverHost,
         token: '',
         process: child,
-        idleMonitor: monitorIdleRoom(child, roomKey),
-        ready: waitForGameServer(child, settings.port)
+        idleMonitor: roomKey === 'overland' ? null : monitorIdleRoom(child, roomKey),
+        ready: waitForGameServer(child, settings.port, roomKey === 'overland' ? 120000 : 30000)
       };
       sharedRooms.set(roomKey, room);
 
@@ -98,13 +112,16 @@ if (cluster.isPrimary) {
       });
       child.on('exit', (code) => {
         console.log(`[Cluster Primary] Shared game server on port ${settings.port} exited with code ${code}`);
-        if (sharedRooms.get(roomKey) === room) sharedRooms.delete(roomKey);
+        if (sharedRooms.get(roomKey) === room) {
+          sharedRooms.delete(roomKey);
+          if (roomKey === 'overland') scheduleOverlandRestart();
+        }
       });
 
     }
 
     try {
-      room.idleMonitor.renew();
+      if (room.idleMonitor) room.idleMonitor.renew();
       await room.ready;
       if (room.process.exitCode !== null || room.process.signalCode !== null) {
         throw new Error(`Game server on port ${room.port} exited.`);
@@ -215,8 +232,9 @@ if (cluster.isPrimary) {
     }
     await ensurePortAvailable(httpPort);
     await ensurePortAvailable(tcpPort);
+    await startSharedRoom('overland', sharedRoomModes.overland);
     const numCPUs = os.availableParallelism ? os.availableParallelism() : os.cpus().length;
-    console.log(`[Cluster Primary] Rooms start on demand. Forking ${numCPUs} workers.`);
+    console.log(`[Cluster Primary] Open world is ready; other rooms start on demand. Forking ${numCPUs} workers.`);
     for (let i = 0; i < numCPUs; i++) {
       cluster.fork({ SERVER_SHARED_ROOM_IPC: '1' });
     }
@@ -233,6 +251,7 @@ if (cluster.isPrimary) {
   function shutdown(exitCode = 0) {
     if (shuttingDown) return;
     shuttingDown = true;
+    clearTimeout(overlandRestartTimer);
     for (const room of sharedRooms.values()) {
       if (room.process.exitCode === null) room.process.kill();
     }

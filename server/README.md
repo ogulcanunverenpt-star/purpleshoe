@@ -17,11 +17,16 @@ Before starting:
 - Allow TCP ports 12810-12849 and 12882-12900 for direct game-room connections. These ports use
   unencrypted WebSockets. The web client uses same-origin `/game/<port>` WebSocket proxying;
   HTTPS through Traefik protects those browser connections.
-- Keep the Linux executable and its matching PCK in `purpleshoelinux`. The export must include
+- Keep the Linux executable, its matching PCK, and the matching TwoVoIP Linux `.so` in
+  `purpleshoelinux`. The export must include
   the room readiness and managed-room peer-monitoring protocols expected by the room manager.
-  Shared and portal rooms start on demand and stop after two minutes without connected peers.
+  The open world starts before the web server and is restarted if it exits. Other shared and
+  portal rooms start on demand and stop after two minutes without connected peers.
   If the export lacks peer monitoring, an explicit warning is logged and idle shutdown is disabled
   for that room rather than disconnecting players.
+  Compose sets `VOIP_3D_EXE` to the bundled Linux executable. Outside Compose, set
+  `VOIP_3D_EXE` explicitly to use an exported game; otherwise `GODOT_PATH` (or `godot` on
+  PATH) runs the adjacent `voip-3d` project.
 - Place the Godot web export in `web-client`. Both export directories are local-only and are not
   included in Git; supply the matching builds before running Docker Compose.
 - Enable **Extensions Support** in the Godot Web export preset. If the project has no local

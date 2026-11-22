@@ -1,7 +1,9 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
+const http = require('node:http');
 const net = require('node:net');
 const path = require('node:path');
 const { PassThrough } = require('node:stream');
@@ -22,6 +24,25 @@ test('configured exported executable is used and missing exports fail explicitly
   } finally {
     if (original === undefined) delete process.env.VOIP_3D_EXE;
     else process.env.VOIP_3D_EXE = original;
+  }
+});
+
+test('without an executable override the configured Godot runs the project', () => {
+  const originalExe = process.env.VOIP_3D_EXE;
+  const originalGodot = process.env.GODOT_PATH;
+  try {
+    delete process.env.VOIP_3D_EXE;
+    process.env.GODOT_PATH = 'test-godot';
+    assert.deepEqual(gameServerLaunch(), {
+      command: 'test-godot',
+      prefixArgs: ['--headless', '--path', path.resolve(__dirname, '..', '..', 'voip-3d'), '--'],
+      cwd: path.resolve(__dirname, '..', '..', 'voip-3d')
+    });
+  } finally {
+    if (originalExe === undefined) delete process.env.VOIP_3D_EXE;
+    else process.env.VOIP_3D_EXE = originalExe;
+    if (originalGodot === undefined) delete process.env.GODOT_PATH;
+    else process.env.GODOT_PATH = originalGodot;
   }
 });
 
@@ -48,8 +69,18 @@ test('a listening port cannot be reserved', async () => {
   }
 });
 
-test('readiness requires the child to report its own port', async () => {
-  const server = net.createServer(socket => socket.destroy());
+test('readiness waits for the correct marker and a working WebSocket handshake', async () => {
+  const server = http.createServer();
+  server.on('upgrade', (request, socket) => {
+    const accept = crypto.createHash('sha1')
+      .update(request.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11')
+      .digest('base64');
+    setTimeout(() => {
+      if (!socket.destroyed) socket.end(
+        `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`
+      );
+    }, 150);
+  });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   try {
     const port = server.address().port;
@@ -61,8 +92,30 @@ test('readiness requires the child to report its own port', async () => {
 
     const healthy = fakeChild();
     const healthyReady = waitForGameServer(healthy, port);
+    let settled = false;
+    healthyReady.then(() => { settled = true; });
     healthy.stdout.write(`ROOM_SERVER_READY ${port}\n`);
+    await new Promise(resolve => setTimeout(resolve, 50));
+    assert.equal(settled, false);
     await healthyReady;
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('readiness times out if the WebSocket handshake stalls', async () => {
+  const server = net.createServer();
+  server.on('connection', socket => {
+    socket.on('error', () => {});
+    socket.resume();
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const port = server.address().port;
+    const child = fakeChild();
+    const ready = waitForGameServer(child, port, 150);
+    child.stdout.write(`ROOM_SERVER_READY ${port}\n`);
+    await assert.rejects(ready, /did not become ready/);
   } finally {
     await new Promise(resolve => server.close(resolve));
   }

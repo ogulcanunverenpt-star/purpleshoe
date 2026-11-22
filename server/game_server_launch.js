@@ -1,6 +1,8 @@
 'use strict';
 
 const fs = require('node:fs');
+const crypto = require('node:crypto');
+const http = require('node:http');
 const net = require('node:net');
 const path = require('node:path');
 const readline = require('node:readline');
@@ -24,13 +26,18 @@ function waitForGameServer(child, port, timeoutMs = 30000) {
     let output = '';
     let checking = false;
     let finished = false;
-    let socket;
-    const timer = setTimeout(() => finish(new Error(`Game server on port ${port} did not become ready.`)), timeoutMs);
+    let request;
+    let retryTimer;
+    let lastError;
+    const timer = setTimeout(() => finish(new Error(
+      `Game server on port ${port} did not become ready${lastError ? `: ${lastError.message}` : '.'}`
+    )), timeoutMs);
     function finish(error) {
       if (finished) return;
       finished = true;
       clearTimeout(timer);
-      if (socket) socket.destroy();
+      clearTimeout(retryTimer);
+      if (request) request.destroy();
       child.stdout.off('data', onData);
       child.off('error', onError);
       child.off('exit', onExit);
@@ -41,14 +48,49 @@ function waitForGameServer(child, port, timeoutMs = 30000) {
     function onExit(code, signal) {
       finish(new Error(`Game server on port ${port} exited before readiness (${code === null ? signal : code}).`));
     }
+    function retry(error) {
+      if (finished || retryTimer) return;
+      lastError = error;
+      request = null;
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        probe();
+      }, 250);
+    }
+    function probe() {
+      if (finished) return;
+      const key = crypto.randomBytes(16).toString('base64');
+      const accept = crypto.createHash('sha1')
+        .update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+      request = http.request({
+        host: '127.0.0.1', port, path: '/',
+        headers: {
+          Connection: 'Upgrade', Upgrade: 'websocket',
+          'Sec-WebSocket-Key': key, 'Sec-WebSocket-Version': '13'
+        }
+      });
+      request.once('upgrade', (response, socket) => {
+        socket.destroy();
+        request = null;
+        if (response.statusCode !== 101 || response.headers['sec-websocket-accept'] !== accept) {
+          retry(new Error('Invalid WebSocket upgrade response.'));
+          return;
+        }
+        finish();
+      });
+      request.once('response', (response) => {
+        response.resume();
+        retry(new Error(`WebSocket upgrade returned HTTP ${response.statusCode}.`));
+      });
+      request.once('error', retry);
+      request.end();
+    }
     function onData(data) {
       if (checking) return;
       output = (output + data.toString()).slice(-8192);
       if (!output.split(/\r?\n/).some(line => line.trim() === `ROOM_SERVER_READY ${port}`)) return;
       checking = true;
-      socket = net.createConnection({ host: '127.0.0.1', port });
-      socket.once('connect', () => finish());
-      socket.once('error', error => finish(error));
+      probe();
     }
     child.stdout.on('data', onData);
     child.once('error', onError);
@@ -113,8 +155,8 @@ function monitorIdleRoom(child, label, options = {}) {
 
 function gameServerLaunch() {
   const projectDir = path.resolve(__dirname, '..', 'voip-3d');
-  const exportedGame = process.env.VOIP_3D_EXE || "C:\\Users\\osman\\Favorites\\voip-3d.exe";
-  if (process.env.VOIP_3D_EXE || fs.existsSync(exportedGame)) {
+  const exportedGame = process.env.VOIP_3D_EXE;
+  if (exportedGame) {
     if (!fs.existsSync(exportedGame)) {
       throw new Error(`VOIP_3D_EXE does not exist: ${exportedGame}`);
     }
