@@ -3,14 +3,32 @@
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const net = require('node:net');
+const path = require('node:path');
 const { PassThrough } = require('node:stream');
 const test = require('node:test');
-const { ensurePortAvailable, waitForGameServer, sharedRoomHost } = require('../game_server_launch');
+const { gameServerLaunch, ensurePortAvailable, waitForGameServer, sharedRoomHost, monitorIdleRoom } = require('../game_server_launch');
+
+test('configured exported executable is used and missing exports fail explicitly', () => {
+  const original = process.env.VOIP_3D_EXE;
+  try {
+    process.env.VOIP_3D_EXE = process.execPath;
+    assert.deepEqual(gameServerLaunch(), {
+      command: process.execPath,
+      prefixArgs: ['--headless', '--'],
+      cwd: path.dirname(process.execPath)
+    });
+    process.env.VOIP_3D_EXE = path.join(path.dirname(process.execPath), 'nonexistent-game-executable');
+    assert.throws(() => gameServerLaunch(), /VOIP_3D_EXE does not exist/);
+  } finally {
+    if (original === undefined) delete process.env.VOIP_3D_EXE;
+    else process.env.VOIP_3D_EXE = original;
+  }
+});
 
 test('shared rooms use the API request host unless explicitly configured', () => {
-  assert.equal(sharedRoomHost('', '192.168.1.4'), '192.168.1.4');
+  assert.equal(sharedRoomHost('', '192.0.2.1'), '192.0.2.1');
   assert.equal(sharedRoomHost(undefined, 'localhost'), 'localhost');
-  assert.equal(sharedRoomHost('game.example.test', '192.168.1.4'), 'game.example.test');
+  assert.equal(sharedRoomHost('game.example.test', '192.0.2.1'), 'game.example.test');
   assert.throws(() => sharedRoomHost('', ''), /Cannot determine an address/);
 });
 
@@ -55,4 +73,35 @@ test('spawn errors are propagated', async () => {
   const ready = waitForGameServer(child, 12345);
   child.emit('error', new Error('spawn failed'));
   await assert.rejects(ready, /spawn failed/);
+});
+
+test('managed room stays alive while occupied and stops after the last peer leaves', async () => {
+  const child = fakeChild();
+  child.exitCode = null;
+  child.signalCode = null;
+  let killed = false;
+  child.kill = () => {
+    killed = true;
+    setImmediate(() => child.emit('exit', 0, null));
+    return true;
+  };
+  monitorIdleRoom(child, 'test', { idleMs: 50, checkMs: 10, warningMs: 1000 });
+  child.stdout.write('ROOM_PEER_MONITOR_READY\nROOM_PEER_CONNECTED 42\n');
+  await new Promise(resolve => setTimeout(resolve, 120));
+  assert.equal(killed, false);
+  child.stdout.write('ROOM_PEER_DISCONNECTED 42\n');
+  await new Promise(resolve => setTimeout(resolve, 120));
+  assert.equal(killed, true);
+});
+
+test('rooms without peer monitoring are not stopped', async () => {
+  const child = fakeChild();
+  child.exitCode = null;
+  child.signalCode = null;
+  let killed = false;
+  child.kill = () => { killed = true; return true; };
+  monitorIdleRoom(child, 'legacy', { idleMs: 30, checkMs: 10, warningMs: 1000 });
+  await new Promise(resolve => setTimeout(resolve, 80));
+  assert.equal(killed, false);
+  child.emit('exit', 0, null);
 });

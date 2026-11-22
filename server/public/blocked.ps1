@@ -1,7 +1,7 @@
 # blocked.ps1 - Blocked IP/domain listesi JSON oluşturur
 # Örnek data, gerçekte dosyadan oku (blocked.txt gibi)
 $blockedList = @(
-    @{"93.184.216.34","198.51.100.1","203.0.113.195"},
+    @{"192.0.2.1","198.51.100.1","203.0.113.195"},
       # Sadece IP
 ) | ConvertTo-Json -Depth 3
 

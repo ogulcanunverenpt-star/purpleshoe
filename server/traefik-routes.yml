@@ -1,0 +1,14 @@
+http:
+  routers:
+    purpleshoe:
+      entryPoints:
+        - websecure
+      rule: "Host(`example.com`)"
+      service: purpleshoe
+      tls:
+        certResolver: letsencrypt
+  services:
+    purpleshoe:
+      loadBalancer:
+        servers:
+          - url: http://server:3000

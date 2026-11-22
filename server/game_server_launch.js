@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
+const readline = require('node:readline');
 
 function sharedRoomHost(configuredHost, requestHost) {
   const host = String(configuredHost || '').trim() || String(requestHost || '').trim();
@@ -55,9 +56,64 @@ function waitForGameServer(child, port, timeoutMs = 30000) {
   });
 }
 
+function monitorIdleRoom(child, label, options = {}) {
+  const idleMs = options.idleMs ?? 120000;
+  const checkMs = options.checkMs ?? 10000;
+  const warningMs = options.warningMs ?? 30000;
+  const peers = new Set();
+  let deadline = Date.now() + idleMs;
+  let ready = false;
+  let stopping = null;
+  const lines = readline.createInterface({ input: child.stdout, crlfDelay: Infinity });
+  lines.on('line', (line) => {
+    if (line === 'ROOM_PEER_MONITOR_READY') {
+      ready = true;
+      return;
+    }
+    const event = /^ROOM_PEER_(CONNECTED|DISCONNECTED) (\d+)$/.exec(line);
+    if (!event) return;
+    if (event[1] === 'CONNECTED') peers.add(event[2]);
+    else {
+      peers.delete(event[2]);
+      if (peers.size === 0) deadline = Date.now() + idleMs;
+    }
+  });
+  const warning = setTimeout(() => {
+    if (!ready) console.warn(`[RoomManager] ${label} lacks peer monitoring; idle shutdown is disabled.`);
+  }, warningMs);
+  warning.unref();
+  const check = setInterval(() => {
+    if (!ready || peers.size !== 0 || stopping || Date.now() < deadline ||
+        child.exitCode !== null || child.signalCode !== null) return;
+    console.log(`[RoomManager] Stopping idle room ${label}.`);
+    let onExit;
+    stopping = new Promise((resolve) => {
+      onExit = resolve;
+      child.once('exit', onExit);
+    });
+    if (!child.kill()) {
+      child.off('exit', onExit);
+      stopping = null;
+      console.error(`[RoomManager] Could not stop idle room ${label}.`);
+    }
+  }, checkMs);
+  check.unref();
+  const cleanup = () => {
+    clearTimeout(warning);
+    clearInterval(check);
+    lines.close();
+  };
+  child.once('exit', cleanup);
+  child.once('error', cleanup);
+  return {
+    renew() { deadline = Date.now() + idleMs; },
+    get stopping() { return stopping; }
+  };
+}
+
 function gameServerLaunch() {
   const projectDir = path.resolve(__dirname, '..', 'voip-3d');
-  const exportedGame = "C:\\Users\\osman\\Favorites\\voip-3d.exe" 
+  const exportedGame = process.env.VOIP_3D_EXE || "C:\\Users\\osman\\Favorites\\voip-3d.exe";
   if (process.env.VOIP_3D_EXE || fs.existsSync(exportedGame)) {
     if (!fs.existsSync(exportedGame)) {
       throw new Error(`VOIP_3D_EXE does not exist: ${exportedGame}`);
@@ -71,4 +127,4 @@ function gameServerLaunch() {
   return { command, prefixArgs: ['--headless', '--path', projectDir, '--'], cwd: projectDir };
 }
 
-module.exports = { gameServerLaunch, ensurePortAvailable, waitForGameServer, sharedRoomHost };
+module.exports = { gameServerLaunch, ensurePortAvailable, waitForGameServer, sharedRoomHost, monitorIdleRoom };

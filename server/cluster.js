@@ -6,7 +6,7 @@ const process = require('node:process');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 const { issueMatrixHandoffTicket, redeemMatrixHandoffTicket } = require('./matrix_handoff_store');
-const { gameServerLaunch, ensurePortAvailable, waitForGameServer } = require('./game_server_launch');
+const { gameServerLaunch, ensurePortAvailable, waitForGameServer, monitorIdleRoom } = require('./game_server_launch');
 require('dotenv').config();
 
 if (cluster.isPrimary) {
@@ -59,6 +59,10 @@ if (cluster.isPrimary) {
 
   async function doStartSharedRoom(roomKey, settings) {
     let room = sharedRooms.get(roomKey);
+    if (room && room.idleMonitor.stopping) {
+      await room.idleMonitor.stopping;
+      room = sharedRooms.get(roomKey);
+    }
     if (!room || room.process.exitCode !== null || room.process.signalCode !== null) {
       await ensurePortAvailable(settings.port);
       if (shuttingDown) throw new Error('Server is shutting down.');
@@ -70,7 +74,8 @@ if (cluster.isPrimary) {
         '--port', settings.port.toString(),
         '--mode', settings.mode,
         '--minutes', settings.minutes.toString(),
-        '--transport', 'ws'
+        '--transport', 'ws',
+        '--managed-room'
       ];
       const child = spawn(launch.command, args, { cwd: launch.cwd });
       room = {
@@ -80,6 +85,7 @@ if (cluster.isPrimary) {
         host: serverHost,
         token: '',
         process: child,
+        idleMonitor: monitorIdleRoom(child, roomKey),
         ready: waitForGameServer(child, settings.port)
       };
       sharedRooms.set(roomKey, room);
@@ -98,6 +104,7 @@ if (cluster.isPrimary) {
     }
 
     try {
+      room.idleMonitor.renew();
       await room.ready;
       if (room.process.exitCode !== null || room.process.signalCode !== null) {
         throw new Error(`Game server on port ${room.port} exited.`);
@@ -208,16 +215,8 @@ if (cluster.isPrimary) {
     }
     await ensurePortAvailable(httpPort);
     await ensurePortAvailable(tcpPort);
-    for (const [key, settings] of Object.entries(sharedRoomModes)) {
-      await startSharedRoom(key, settings);
-      console.log(`[Cluster Primary] ${key} ready on ${settings.port}`);
-    }
-    for (const [key, settings] of Object.entries(portalRoomModes)) {
-      await startSharedRoom(`portal_${key}`, settings);
-      console.log(`[Cluster Primary] portal ${key} ready on ${settings.port}`);
-    }
     const numCPUs = os.availableParallelism ? os.availableParallelism() : os.cpus().length;
-    console.log(`[Cluster Primary] Rooms ready. Forking ${numCPUs} workers.`);
+    console.log(`[Cluster Primary] Rooms start on demand. Forking ${numCPUs} workers.`);
     for (let i = 0; i < numCPUs; i++) {
       cluster.fork({ SERVER_SHARED_ROOM_IPC: '1' });
     }

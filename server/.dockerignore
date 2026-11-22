@@ -4,3 +4,12 @@
 **/.env.*
 !.env.example
 !**/.env.example
+node_modules
+**/node_modules
+.git
+cundai
+test
+uploads
+data.db
+data.db-*
+godot-path.local.json

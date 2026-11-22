@@ -18,7 +18,8 @@ const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
 const { spawn } = require('child_process');
-const { gameServerLaunch, ensurePortAvailable, waitForGameServer, sharedRoomHost } = require('./game_server_launch');
+const { gameServerLaunch, ensurePortAvailable, waitForGameServer, sharedRoomHost, monitorIdleRoom } = require('./game_server_launch');
+const { proxyGameUpgrade } = require('./game_web_proxy');
 
 const net = require('net');
 const http = require('http');
@@ -112,7 +113,7 @@ async function reserveAvailableRoomPort() {
 
 const TCP_PORT = Number(process.env.TCP_PORT || 8000);
 const HTTP_PORT = Number(process.env.PORT || process.env.HTTP_PORT || 3000);
-const SERVER_HOST = process.env.SERVER_HOST || '192.168.1.4';
+const SERVER_HOST = process.env.SERVER_HOST || '127.0.0.1';
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
 const AES_KEY_RAW = process.env.AES_KEY;
@@ -290,6 +291,21 @@ try {
   console.error('ERROR: AES_KEY decode error:', e.message);
   process.exit(1);
 }
+const webClientDir = path.join(__dirname, 'web-client');
+for (const filename of ['index.html', 'index.js', 'index.pck', 'index.wasm', 'index.png',
+  'index.icon.png', 'index.apple-touch-icon.png', 'index.audio.worklet.js', 'index.audio.position.worklet.js']) {
+  if (!fs.existsSync(path.join(webClientDir, filename))) {
+    throw new Error(`Missing web client file: ${filename}`);
+  }
+}
+app.use(express.static(webClientDir, {
+  setHeaders(res, filename) {
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (path.basename(filename) === 'index.html') res.setHeader('Cache-Control', 'no-store');
+  }
+}));
 app.use(express.static(path.join(__dirname, "public")));
 
 /* CORS Middleware for Mobile App REST API */
@@ -320,11 +336,13 @@ app.set('trust proxy', 1);
 const sessionOptions = {
   name: 'sid',
   secret: SESSION_SECRET,
-  resave: false,
-  saveUninitialized: false,
-  cookie: { httpOnly: true, secure: false, sameSite: 'lax', maxAge: 24 * 60 * 60 * 1000 }
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  maxAge: 24 * 60 * 60 * 1000
 };
-app.use(session(sessionOptions));
+const sessionMiddleware = session(sessionOptions);
+app.use(sessionMiddleware);
 
 const limiter = rateLimit({
   windowMs: 60 * 1000,
@@ -1022,10 +1040,13 @@ const tcpServer = net.createServer((socket) => {
             }
           }
 
-          if (typeof io !== 'undefined' && io) {
+          const isPublicChat = recipient === "ALL" || recipient === "GENEL";
+          const isPanelRecipient = ['serveradmin', String(process.env.ADMIN_USER || '').toLowerCase()]
+            .includes(String(recipient).toLowerCase());
+          if (typeof io !== 'undefined' && io && (isPublicChat || isPanelRecipient)) {
             io.emit("chat_message", { sender, recipient, message, timestamp: Date.now() });
           }
-          pushEvent(`Chat [${sender} -> ${recipient}]: ${message}`, "chat");
+          pushEvent(`Chat [${sender} -> ${recipient}]${isPublicChat ? `: ${message}` : ''}`, "chat");
           continue;
         }
 
@@ -1120,7 +1141,24 @@ if (!cluster.isWorker || cluster.worker.id === 1) {
 /* ---------- HTTP(S) server + socket.io ---------- */
 let server = http.createServer(app);
 const io = new IOServer(server, {
-  cors: { origin: true, credentials: true }
+  destroyUpgrade: false,
+  allowRequest: (req, callback) => {
+    const origin = req.headers.origin;
+    if (!origin) return callback(null, true);
+    try {
+      const url = new URL(origin);
+      return callback(null, ['http:', 'https:'].includes(url.protocol) &&
+        url.host.toLowerCase() === String(req.headers.host || '').toLowerCase());
+    } catch (error) {
+      return callback('Invalid origin', false);
+    }
+  }
+});
+
+io.engine.use(sessionMiddleware);
+io.use((socket, next) => {
+  if (!isPanelAuthenticated(socket.request.session)) return next(new Error('Unauthorized'));
+  next();
 });
 
 io.on('connection', (socket) => {
@@ -1128,11 +1166,11 @@ io.on('connection', (socket) => {
 
   // Server Panelinden veya Web Frontend'den Gelen Sohbet Mesajı
   socket.on("server_send_chat", (data) => {
-    const { sender, recipient, message } = data || {};
+    const { recipient, message } = data || {};
     if (!message) return;
 
     const targetRecipient = recipient || "ALL";
-    const senderName = sender || "ServerAdmin";
+    const senderName = socket.request.session.username;
 
     const chatPayload = JSON.stringify({
       type: "chat_message",
@@ -1159,13 +1197,16 @@ io.on('connection', (socket) => {
       }
     }
 
-    io.emit("chat_message", {
+    const chatEvent = {
       sender: senderName,
       recipient: targetRecipient,
       message,
       timestamp: Date.now()
-    });
-    pushEvent(`Server Chat [${senderName} -> ${targetRecipient}]: ${message}`, "chat");
+    };
+    const isPublicChat = targetRecipient === "ALL" || targetRecipient === "GENEL";
+    if (isPublicChat) io.emit("chat_message", chatEvent);
+    else socket.emit("chat_message", chatEvent);
+    pushEvent(`Server Chat [${senderName} -> ${targetRecipient}]${isPublicChat ? `: ${message}` : ''}`, "chat");
   });
 
   // mevcut agentleri gönder
@@ -1295,10 +1336,16 @@ io.on('connection', (socket) => {
 // In-memory storage for 2FA secrets (replace with database in production)
 const user2FASecrets = {};
 
+function isPanelAuthenticated(panelSession) {
+  return Boolean(panelSession && panelSession.authed && panelSession.username &&
+    !panelSession.is2FARequired &&
+    (!user2FASecrets[panelSession.username] || panelSession.is2FAVerified));
+}
+
 // Middleware to check if user is authenticated
 const isAuthenticated = (req, res, next) => {
   if (req.session.authed) {
-    return res.redirect('/');
+    return res.redirect('/admin');
   }
   next();
 };
@@ -1325,8 +1372,7 @@ function requireAuth(req, res, next) {
   if (
     req.path === '/login' || 
     req.path === '/csrf-token' || 
-    req.path.startsWith('/socket.io') || 
-    req.path === '/events'
+    req.path.startsWith('/socket.io')
   ) {
     return next();
   }
@@ -1347,7 +1393,8 @@ app.get('/csrf-token', (req, res) => {
 });
 
 // SSE endpoint
-app.get('/events', (req, res) => {
+app.get('/events', requireAuth, (req, res) => {
+  if (!isPanelAuthenticated(req.session)) return res.status(403).end();
   res.set({
     'Content-Type': 'text/event-stream',
     'Cache-Control': 'no-cache',
@@ -1408,7 +1455,7 @@ app.post(
       req.session.temp2FASecret = null; // Clear temp secret
       req.session.is2FAVerified = true;
       pushEvent(`2FA setup completed for ${req.session.username}`, 'info');
-      return res.redirect('/');
+      return res.redirect('/admin');
     } else {
       pushEvent(`Invalid 2FA token for ${req.session.username}`, 'error');
       return res.render('2fa', {
@@ -1455,7 +1502,7 @@ app.post(
       }
 
       pushEvent(`User ${username} logged in`, 'info');
-      return res.redirect('/');
+      return res.redirect('/admin');
     }
 
     pushEvent(`Failed login attempt for ${username}`, 'error');
@@ -1507,7 +1554,7 @@ app.post(
       req.session.is2FAVerified = true;
       req.session.is2FARequired = false;
       pushEvent(`2FA verified for ${username}`, 'info');
-      return res.redirect('/');
+      return res.redirect('/admin');
     } else {
       pushEvent(`Invalid 2FA token for ${username}`, 'error');
       return res.render('2fa', {
@@ -1520,7 +1567,7 @@ app.post(
 );
 
 
-app.get('/', requireAuth, async (req, res) => {
+app.get('/admin', requireAuth, async (req, res) => {
   if (!req.session.authed) {
     return res.redirect('/login');
   }
@@ -2646,7 +2693,8 @@ app.post('/api/rooms/create', async (req, res) => {
       '--port', port.toString(),
       '--mode', modeStr,
       '--minutes', minutesVal.toString(),
-      '--transport', 'ws'
+      '--transport', 'ws',
+      '--managed-room'
     ];
     if (modeStr === 'match') args.push('--match-pvp');
 
@@ -2658,6 +2706,7 @@ app.post('/api/rooms/create', async (req, res) => {
     try {
       proc = spawn(launch.command, args, { cwd: launch.cwd });
       ready = waitForGameServer(proc, port);
+      monitorIdleRoom(proc, `private:${port}`);
       proc.once('close', () => releaseRoomPort(port));
       proc.on('error', (error) => {
         procError = error;
@@ -2827,7 +2876,7 @@ app.post('/api/rooms/shared', async (req, res) => {
         const timeout = setTimeout(() => {
           process.off('message', handleResponse);
           reject(new Error('Ortak oda yöneticisinden zamanında yanıt alınamadı.'));
-        }, 25000);
+        }, 35000);
         const handleResponse = (message) => {
           if (!message || message.type !== 'shared-room-response' || message.requestId !== requestId) return;
           clearTimeout(timeout);
@@ -3037,10 +3086,14 @@ const wsClients = new Map(); // username -> ws
 
 server.on('upgrade', (request, socket, head) => {
   const pathname = new URL(request.url, `http://${request.headers.host}`).pathname;
-  if (pathname === '/ws') {
+  if (pathname.startsWith('/game/')) {
+    proxyGameUpgrade(request, socket, head);
+  } else if (pathname === '/ws') {
     wss.handleUpgrade(request, socket, head, (ws) => {
       wss.emit('connection', ws, request);
     });
+  } else if (!pathname.startsWith('/socket.io/')) {
+    socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n');
   }
 });
 
@@ -3151,7 +3204,8 @@ wss.on('connection', (ws) => {
           '--port', port.toString(),
           '--mode', modeStr,
           '--minutes', minutesVal.toString(),
-          '--transport', 'ws'
+          '--transport', 'ws',
+          '--managed-room'
         ];
         if (modeStr === 'match') args.push('--match-pvp');
 
@@ -3160,6 +3214,7 @@ wss.on('connection', (ws) => {
         try {
           proc = spawn(launch.command, args, { cwd: launch.cwd });
           ready = waitForGameServer(proc, port);
+          monitorIdleRoom(proc, `private:${port}`);
           proc.once('close', () => releaseRoomPort(port));
           proc.stdout.on('data', (d) => {
             d.toString().split('\n').forEach(line => {
