@@ -24,6 +24,12 @@ Before starting:
   for that room rather than disconnecting players.
 - Place the Godot web export in `web-client`. Both export directories are local-only and are not
   included in Git; supply the matching builds before running Docker Compose.
+- Enable **Extensions Support** in the Godot Web export preset. If the project has no local
+  `export_presets.cfg`, copy `../voip-3d/web_export_presets.cfg.example` to
+  `../voip-3d/export_presets.cfg`. Do not overwrite existing presets: enable the option in their
+  Web preset instead. Deploy the complete
+  export together, including `index.side.wasm` and the generated `libtwovoip.web.*.wasm`; mixing
+  these with an older `index.js` or `index.wasm` will prevent the game from loading.
 
 The web game is available at `https://<your-domain>/` and the management panel at
 `https://<your-domain>/admin` once the certificate has been issued. Node also publishes HTTP port
