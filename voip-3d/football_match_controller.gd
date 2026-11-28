@@ -22,6 +22,8 @@ const PENALTY_AREA_HALF_WIDTH := 20.15
 const PENALTY_AREA_DEPTH := 16.5
 const SIX_YARD_DEPTH := 5.5
 const SHOT_DIVE_DEPTH := 35.0
+# Dive starts this many seconds before the ball arrives (dive animation takes ~0.72 s).
+const KEEPER_DIVE_LEAD := 0.55
 const PENALTY_SPOT_DISTANCE := 11.0
 const PENALTY_ARC_RADIUS := 9.15
 const CENTER_CIRCLE_RADIUS := 9.15
@@ -1099,7 +1101,7 @@ func _try_ai_keeper_dive(player: CharacterBody3D, attack_sign: float) -> void:
 	if ball.linear_velocity.z * attack_sign >= -1.0:
 		return
 	var time_to_keeper := (player.global_position.z - ball.global_position.z) / ball.linear_velocity.z
-	if time_to_keeper < 0.0 or time_to_keeper > 2.0:
+	if time_to_keeper < 0.0 or time_to_keeper > KEEPER_DIVE_LEAD:
 		return
 	var intercept_x := ball.global_position.x + ball.linear_velocity.x * time_to_keeper
 	if absf(intercept_x) > GOAL_HALF_WIDTH + 0.8:
