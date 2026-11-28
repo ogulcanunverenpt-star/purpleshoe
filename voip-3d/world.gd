@@ -3,6 +3,7 @@ extends Node3D
 const playerScene = preload("res://character.tscn")
 const FREE_KICK_CONTROLLER_SCRIPT = preload("res://free_kick_controller.gd")
 const FOOTBALL_MATCH_CONTROLLER_SCRIPT = preload("res://football_match_controller.gd")
+const RL_BRIDGE_SCRIPT = preload("res://rl_training/rl_bridge.gd")
 const MATCH_CAMERA_OFFSET := Vector3(18.0, 14.0, 0.0)
 const GOAL_CAMERA_OFFSET := Vector3(8.0, 5.0, 7.0)
 const MATCH_CAMERA_FOLLOW_SPEED := 7.0
@@ -228,7 +229,7 @@ func _sync_match_lineup() -> void:
 				captain_id = int(peer_id)
 				break
 		if captain_id < 0:
-			if team == MatchManager.TEAM_BLUE and not MatchManager.match_multiplayer:
+			if MatchManager.ai_only_match or (team == MatchManager.TEAM_BLUE and not MatchManager.match_multiplayer):
 				captain_id = 1
 			else:
 				push_error("Match is ready without a captain for team %d." % team)
@@ -272,6 +273,37 @@ func _sync_match_lineup() -> void:
 	var controller := get_node_or_null("FootballMatchController")
 	if controller:
 		controller.prepare_initial_kickoff()
+		_start_live_rl(controller)
+
+# Attaches the RL bridge to a real match when RL_TRAINER_PORT is set on the server.
+# Only the team without a human captain is controlled by the policy; the rest stays scripted.
+func _start_live_rl(controller) -> void:
+	var port_text := OS.get_environment("RL_TRAINER_PORT")
+	if port_text.is_empty() or not port_text.is_valid_int():
+		return
+	var ai_teams: Array[int] = []
+	for team in [MatchManager.TEAM_BLUE, MatchManager.TEAM_RED]:
+		var has_captain := false
+		for peer_id in MatchManager.roster:
+			if int(MatchManager.roster[peer_id]["team"]) == team:
+				has_captain = true
+		if not has_captain:
+			ai_teams.append(team)
+	if ai_teams.size() != 1:
+		return
+	var host := OS.get_environment("RL_TRAINER_HOST")
+	if host.is_empty():
+		host = "127.0.0.1"
+	var bridge = RL_BRIDGE_SCRIPT.new()
+	add_child(bridge)
+	if not bridge.setup(controller, MatchManager, ai_teams[0], "rl", false, int(port_text), host):
+		bridge.queue_free()
+		return
+	controller.rl_bridge = bridge
+	bridge.finished.connect(func():
+		controller.rl_bridge = null
+		bridge.queue_free()
+	)
 
 func _clear_match_lineup() -> void:
 	for child in playersNode.get_children():

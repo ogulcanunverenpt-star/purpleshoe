@@ -44,6 +44,8 @@ var roster: Dictionary = {}
 var last_rejection := ""
 var match_ready := false
 var match_duration_minutes := 5
+# Set by headless RL training so a match can start with no human-controlled player.
+var ai_only_match := false
 var game_mode := MODE_FREE_KICK
 var preferred_mode := MODE_MATCH
 var match_multiplayer := false
@@ -366,7 +368,7 @@ func _update_match_state():
 	elif game_mode == MODE_FREE_KICK:
 		ready = roster.size() == MAX_FREE_KICK_PLAYERS and _role_count(ROLE_GOALKEEPER) == 1 and _role_count(ROLE_PLAYER) == 1
 	elif game_mode == MODE_MATCH:
-		ready = _team_size(TEAM_RED) == 1 and _team_size(TEAM_BLUE) == (1 if match_multiplayer else 0)
+		ready = (_team_size(TEAM_RED) == 1 or ai_only_match) and _team_size(TEAM_BLUE) == (1 if match_multiplayer else 0)
 		if ready and match_multiplayer:
 			for peer_id in roster:
 				if not match_scene_ready.has(peer_id):

@@ -1,0 +1,8 @@
+.git
+**/node_modules
+server
+**/*.import.bak
+.env
+.env.*
+**/.env
+**/.env.*

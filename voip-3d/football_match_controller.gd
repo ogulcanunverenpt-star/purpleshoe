@@ -11,6 +11,8 @@ const DEFANS_ROLE_SCRIPT = preload("res://defans.gd")
 const ORTASAHA_ROLE_SCRIPT = preload("res://ortasaha.gd")
 const HUCUM_ROLE_SCRIPT = preload("res://hucum.gd")
 const KALECI_ROLE_SCRIPT = preload("res://kaleci.gd")
+const GOAL_NET_SETTLE_TIME := 1.2
+const GOAL_NET_DAMP := 6.0
 const FIELD_HALF_WIDTH := 34.0
 const FIELD_HALF_LENGTH := 52.5
 const BOUNDARY_WALL_HEIGHT := 24.0
@@ -19,6 +21,7 @@ const GOAL_HEIGHT := 2.44
 const PENALTY_AREA_HALF_WIDTH := 20.15
 const PENALTY_AREA_DEPTH := 16.5
 const SIX_YARD_DEPTH := 5.5
+const SHOT_DIVE_DEPTH := 35.0
 const PENALTY_SPOT_DISTANCE := 11.0
 const PENALTY_ARC_RADIUS := 9.15
 const CENTER_CIRCLE_RADIUS := 9.15
@@ -88,6 +91,8 @@ var ai_ball_action_cooldown_until := 0
 var last_kick_control_until := 0
 var last_kicker_collision: PhysicsBody3D
 var ball_owner_name := ""
+# Optional RL bridge (voip-3d/rl_training/rl_bridge.gd). Null during normal play.
+var rl_bridge: Node = null
 var pending_power_shots: Dictionary = {}
 var ball_action_serial := 0
 var first_touch_cooldowns: Dictionary = {}
@@ -737,6 +742,8 @@ func server_input_for(player: CharacterBody3D) -> Dictionary:
 		return {"world_move": Vector3.ZERO, "yaw": player.rotation.y}
 	if set_piece_active and (set_piece_wall.has(player.name) or set_piece_formation.has(player.name)):
 		return {"world_move": Vector3.ZERO, "yaw": player.rotation.y}
+	if rl_bridge != null and rl_bridge.controls(player):
+		return {}
 	if selected_entity_by_peer.get(peer_id, "") != player.name:
 		return {}
 	return controller_input_by_peer.get(peer_id, {"move": Vector2.ZERO, "yaw": player.rotation.y})
@@ -824,7 +831,15 @@ func _nearest_player_to_ball(team := -1) -> CharacterBody3D:
 func _is_player_selected(player: CharacterBody3D) -> bool:
 	return selected_entity_by_peer.get(player.controller_peer_id, "") == player.name
 
-func ai_input_for(player: CharacterBody3D, _delta: float) -> Dictionary:
+func ai_input_for(player: CharacterBody3D, delta: float) -> Dictionary:
+	if rl_bridge != null and rl_bridge.controls(player):
+		return rl_bridge.input_for(player)
+	var state := _script_input_for(player, delta)
+	if rl_bridge != null:
+		rl_bridge.record_script_move(player, state)
+	return state
+
+func _script_input_for(player: CharacterBody3D, _delta: float) -> Dictionary:
 	if ball == null:
 		return {}
 	if kickoff_team >= 0 and ball.freeze and not set_piece_active:
@@ -1079,12 +1094,12 @@ func _role_ai_for(player: CharacterBody3D):
 	return _hucum_ai
 
 func _try_ai_keeper_dive(player: CharacterBody3D, attack_sign: float) -> void:
-	if not multiplayer.is_server() or _is_player_selected(player) or not _ball_in_keeper_six_yard_box(player):
+	if not multiplayer.is_server() or _is_player_selected(player) or not _ball_threatens_own_goal(player):
 		return
 	if ball.linear_velocity.z * attack_sign >= -1.0:
 		return
 	var time_to_keeper := (player.global_position.z - ball.global_position.z) / ball.linear_velocity.z
-	if time_to_keeper < 0.0 or time_to_keeper > 1.0:
+	if time_to_keeper < 0.0 or time_to_keeper > 2.0:
 		return
 	var intercept_x := ball.global_position.x + ball.linear_velocity.x * time_to_keeper
 	if absf(intercept_x) > GOAL_HALF_WIDTH + 0.8:
@@ -1092,12 +1107,16 @@ func _try_ai_keeper_dive(player: CharacterBody3D, attack_sign: float) -> void:
 	if int(ai_keeper_dive_cooldowns.get(player.name, 0)) > Time.get_ticks_msec():
 		return
 	ai_keeper_dive_cooldowns[player.name] = Time.get_ticks_msec() + 1800
-	start_ai_keeper_dive(player, 1 if intercept_x >= player.global_position.x else -1)
+	diving_peers[player.name] = Time.get_ticks_msec() + 750
+	broadcast_keeper_dive.rpc(player.name, _dive_local_side(player, 1 if intercept_x >= player.global_position.x else -1))
 
 func try_ai_ball_action(player: CharacterBody3D) -> void:
 	if not multiplayer.is_server() or not game_started or ball == null:
 		return
 	if kickoff_team >= 0 and ball.freeze:
+		return
+	if rl_bridge != null and rl_bridge.controls(player):
+		rl_bridge.try_ball_action(player)
 		return
 	var other_team := MatchManager.TEAM_RED if player.team == MatchManager.TEAM_BLUE else MatchManager.TEAM_BLUE
 	if _is_player_selected(player):
@@ -1512,6 +1531,8 @@ func request_action(actor_name: String, direction: Vector3, power: float, curve:
 		_handle_ball_action(multiplayer.get_remote_sender_id(), actor_name, direction, power, curve, action)
 
 func _handle_ball_action(peer_id: int, actor_name: String, direction: Vector3, power: float, curve: float, action: String, ai_action := false, power_shot_ready := false, ai_receiver_name := ""):
+	if ai_action and rl_bridge != null:
+		rl_bridge.record_script_action(actor_name, action)
 	if not game_started or (kickoff_delay > 0.0 and not set_piece_active) or ball == null:
 		return
 	var player := get_player_node(actor_name) as CharacterBody3D
@@ -2009,7 +2030,18 @@ func start_ai_keeper_dive(player: CharacterBody3D, side := 0) -> void:
 	diving_peers[player.name] = Time.get_ticks_msec() + 750
 	if side == 0:
 		side = 1 if ball.global_position.x >= player.global_position.x else -1
+	side = _dive_local_side(player, side)
 	broadcast_keeper_dive.rpc(player.name, side)
+
+func _dive_local_side(keeper: CharacterBody3D, world_side: int) -> int:
+	# The keeper body is yawed by PI for one side, which flips its local X relative to world X.
+	return world_side if keeper.global_transform.basis.x.x >= 0.0 else -world_side
+
+func _ball_threatens_own_goal(keeper: CharacterBody3D) -> bool:
+	if not game_started or set_piece_active or ball == null or ball.freeze:
+		return false
+	var depth: float = ball.global_position.z * _own_half_sign(keeper.team)
+	return depth >= FIELD_HALF_LENGTH - SHOT_DIVE_DEPTH and depth <= FIELD_HALF_LENGTH
 
 func _ball_in_keeper_six_yard_box(keeper: CharacterBody3D) -> bool:
 	if not game_started or set_piece_active or ball == null or ball.freeze:
@@ -2407,6 +2439,9 @@ func begin_set_piece(taker_name: String, taker_position: Vector3, direction: Vec
 	if multiplayer.is_server() and (restart_kind == "corner" or (restart_kind == "free_kick" and ball.global_position.z * _attack_sign(taker.team) > 0.0)):
 		_setup_set_piece_formation(taker, restart_kind)
 		_enforce_set_piece_spacing()
+	if multiplayer.is_server() and restart_kind == "goal_kick":
+		_setup_goal_kick_formation(taker)
+		_enforce_set_piece_spacing()
 	if multiplayer.is_server():
 		_select_possession_holder(taker)
 	if taker.controller_peer_id == multiplayer.get_unique_id() and taker.team == MatchManager.local_team():
@@ -2442,6 +2477,19 @@ func _setup_set_piece_formation(taker: CharacterBody3D, restart_kind: String) ->
 			Vector2(-18, 15), Vector2(-10, 15), Vector2(0, 15), Vector2(10, 15), Vector2(18, 15)
 		]
 		_assign_set_piece_positions(taker, defending_team, goal_sign, defending_targets, 6)
+
+func _setup_goal_kick_formation(taker: CharacterBody3D) -> void:
+	set_piece_formation.clear()
+	var goal_sign := _attack_sign(taker.team)
+	var outlets := [
+		Vector2(-18, 70), Vector2(-6, 66), Vector2(6, 66), Vector2(18, 70), Vector2(-10, 76), Vector2(10, 76)
+	]
+	_assign_set_piece_positions(taker, taker.team, goal_sign, outlets, 4)
+	for child in players.get_children():
+		var candidate := child as CharacterBody3D
+		if candidate == null or candidate == taker or candidate.team == taker.team or candidate.role != MatchManager.ROLE_PLAYER:
+			continue
+		set_piece_formation[candidate.name] = Vector3(candidate.global_position.x, 0.0, candidate.global_position.z)
 
 func _assign_set_piece_positions(taker: CharacterBody3D, team: int, goal_sign: float, targets: Array, limit := 8) -> void:
 	var assigned := 0
@@ -2639,13 +2687,16 @@ func _score_goal(team: int):
 		red_score += 1
 	var goal_side := MatchManager.TEAM_BLUE if _attack_sign(team) > 0.0 else MatchManager.TEAM_RED
 	shake_nets.rpc(goal_side)
+	var goal_ball_position := ball.global_position
+	var default_damp := ball.linear_damp
+	ball.linear_damp = GOAL_NET_DAMP
+	get_tree().create_timer(GOAL_NET_SETTLE_TIME).timeout.connect(_finish_goal_ball.bind(goal_ball_position, default_damp))
 	show_score.rpc(blue_score, red_score, "GOOOL!")
 	var scorer := get_player_node(last_ball_actor_name) as CharacterBody3D
 	if scorer == null or scorer.team != team or scorer.role != MatchManager.ROLE_PLAYER:
 		scorer = _nearest_field_player(ball.global_position, team)
 	if scorer != null:
 		focus_goal_scorer_camera.rpc(scorer.name)
-	reset_ball.rpc(ball.global_position, "GOOOL!")
 	kickoff_delay = 0.0
 	set_piece_timer = 0.0
 	kickoff_team = MatchManager.TEAM_BLUE if team == MatchManager.TEAM_RED else MatchManager.TEAM_RED
@@ -2824,19 +2875,25 @@ func shake_nets(defending_team: int):
 		if net_part is Node3D:
 			_shake_goal_net(net_part)
 
+func _finish_goal_ball(restart_position: Vector3, default_damp: float) -> void:
+	if ball == null:
+		return
+	ball.linear_damp = default_damp
+	reset_ball.rpc(restart_position, "GOOOL!")
+
 func _shake_goal_net(net: Node3D):
 	var tween := create_tween()
 	var origin := net.position
 	var origin_rotation := net.rotation
-	for _index in range(3):
-		tween.tween_property(net, "position:x", origin.x + 0.18, 0.07)
-		tween.parallel().tween_property(net, "position:z", origin.z + 0.12, 0.07)
-		tween.parallel().tween_property(net, "rotation:y", origin_rotation.y + deg_to_rad(5.0), 0.07)
-		tween.tween_property(net, "position:x", origin.x - 0.18, 0.07)
-		tween.parallel().tween_property(net, "position:z", origin.z - 0.12, 0.07)
-		tween.parallel().tween_property(net, "rotation:y", origin_rotation.y - deg_to_rad(5.0), 0.07)
-	tween.tween_property(net, "position", origin, 0.16)
-	tween.parallel().tween_property(net, "rotation", origin_rotation, 0.16)
+	for _index in range(4):
+		tween.tween_property(net, "position:x", origin.x + 0.4, 0.09)
+		tween.parallel().tween_property(net, "position:z", origin.z + 0.25, 0.09)
+		tween.parallel().tween_property(net, "rotation:y", origin_rotation.y + deg_to_rad(8.0), 0.09)
+		tween.tween_property(net, "position:x", origin.x - 0.3, 0.09)
+		tween.parallel().tween_property(net, "position:z", origin.z - 0.2, 0.09)
+		tween.parallel().tween_property(net, "rotation:y", origin_rotation.y - deg_to_rad(6.0), 0.09)
+	tween.tween_property(net, "position", origin, 0.3)
+	tween.parallel().tween_property(net, "rotation", origin_rotation, 0.3)
 
 @rpc("authority", "call_local", "reliable")
 func show_score(blue: int, red: int, message: String):

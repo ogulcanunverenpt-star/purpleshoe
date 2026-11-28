@@ -155,7 +155,7 @@ function monitorIdleRoom(child, label, options = {}) {
 
 function gameServerLaunch() {
   const projectDir = path.resolve(__dirname, '..', 'voip-3d');
-  const exportedGame = process.env.VOIP_3D_EXE;
+  const exportedGame = "/home/ogulcan/Desktop/purplecutable/voip-3d.x86_64";//process.env.VOIP_3D_EXE;
   if (exportedGame) {
     if (!fs.existsSync(exportedGame)) {
       throw new Error(`VOIP_3D_EXE does not exist: ${exportedGame}`);
