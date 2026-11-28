@@ -1265,8 +1265,7 @@ func set_diving_local(active: bool, side: int):
 			match_keeper_model.rotation.z = 0.0
 			_reset_match_keeper_pose()
 			_reset_match_keeper_footwork()
-			var mirror := -1.0 if side < 0 else 1.0
-			match_keeper_model.scale = Vector3(absf(match_keeper_base_scale.x) * mirror, match_keeper_base_scale.y, match_keeper_base_scale.z)
+			match_keeper_model.scale = match_keeper_base_scale
 			match_keeper_model.position = match_keeper_base_position + Vector3(float(side) * 0.9, 0.0, 0.0)
 			match_keeper_model.rotation.z = float(side) * 0.3
 			$CollisionShape3D.position.x = float(side) * 0.9
