@@ -355,7 +355,7 @@ func _update_match_local_process(delta: float) -> void:
 		var dive_pressed := Input.is_key_pressed(KEY_SPACE) or (mobile_ui.visible and jump_button.is_pressed())
 		if dive_pressed and not match_keeper_dive_held:
 			var keeper_axis := float(Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_LEFT))
-			var side := signi(keeper_axis) if absf(keeper_axis) > 0.05 else 1
+			var side := signi(keeper_axis) if absf(keeper_axis) > 0.05 else 0
 			game.request_keeper_dive(side)
 		match_keeper_dive_held = dive_pressed
 		return
@@ -821,7 +821,7 @@ func _on_jump_button_down():
 			var keeper_axis = float(Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_LEFT))
 			if mobile_ui.visible:
 				keeper_axis = joystick.value.x
-			var dive_side = signi(keeper_axis) if absf(keeper_axis) > 0.05 else 1
+			var dive_side = signi(keeper_axis) if absf(keeper_axis) > 0.05 else 0
 			game.request_keeper_dive(dive_side)
 	elif MatchManager.game_mode == MatchManager.MODE_MATCH:
 		var game := _get_game_controller()

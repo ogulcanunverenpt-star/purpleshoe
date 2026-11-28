@@ -2023,8 +2023,10 @@ func _start_keeper_dive(peer_id: int, actor_name: String, side: int):
 		return
 	if not _ball_in_keeper_six_yard_box(player):
 		return
+	if side == 0:
+		side = 1 if ball.global_position.x >= player.global_position.x else -1
 	diving_peers[actor_name] = Time.get_ticks_msec() + 750
-	broadcast_keeper_dive.rpc(actor_name, clampi(side, -1, 1))
+	broadcast_keeper_dive.rpc(actor_name, _dive_local_side(player, clampi(side, -1, 1)))
 
 func start_ai_keeper_dive(player: CharacterBody3D, side := 0) -> void:
 	if not multiplayer.is_server() or player.role != MatchManager.ROLE_GOALKEEPER or _is_player_selected(player) or not _ball_in_keeper_six_yard_box(player):
