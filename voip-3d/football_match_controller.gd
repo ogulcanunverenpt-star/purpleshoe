@@ -2036,8 +2036,8 @@ func start_ai_keeper_dive(player: CharacterBody3D, side := 0) -> void:
 	broadcast_keeper_dive.rpc(player.name, side)
 
 func _dive_local_side(keeper: CharacterBody3D, world_side: int) -> int:
-	# The keeper body is yawed by PI for one side, which flips its local X relative to world X.
-	return world_side if keeper.global_transform.basis.x.x >= 0.0 else -world_side
+	# Observed in-game: with the previous mapping both keepers dove the wrong way, so the sign is inverted here.
+	return -world_side if keeper.global_transform.basis.x.x >= 0.0 else world_side
 
 func _ball_threatens_own_goal(keeper: CharacterBody3D) -> bool:
 	if not game_started or set_piece_active or ball == null or ball.freeze:
