@@ -6,6 +6,7 @@ extends SceneTree
 #   --port=5005 --learner=red --opponent=scripted --mode=rl --minutes=2
 
 const BRIDGE_SCRIPT := "res://rl_training/rl_bridge.gd"
+const ACADEMY_SCRIPT := preload("res://rl_training/academy_scenarios.gd")
 const MAX_SETUP_FRAMES := 1200
 
 var options := {
@@ -14,6 +15,7 @@ var options := {
 	"opponent": "scripted",
 	"mode": "rl",
 	"minutes": "2",
+	"scenario": "match",
 }
 
 
@@ -34,6 +36,13 @@ func _run() -> void:
 	var mode := String(options.mode)
 	if mode != "rl" and mode != "imitate":
 		_fail("Unknown mode: %s" % mode)
+		return
+	var scenario := String(options.scenario)
+	if scenario != "match" and not ACADEMY_SCRIPT.NAMES.has(scenario):
+		_fail("Unknown scenario: %s" % scenario)
+		return
+	if scenario != "match" and String(options.opponent) != "scripted":
+		_fail("Academy scenarios require a scripted opponent.")
 		return
 	var opponent_policy := String(options.opponent) == "policy"
 	var minutes := clampi(int(options.minutes), 5, 90)
@@ -73,6 +82,14 @@ func _run() -> void:
 	if not bridge.setup(game, manager, learner_team, mode, opponent_policy, int(options.port)):
 		_fail("RL bridge setup failed.")
 		return
+	if scenario != "match":
+		var academy := ACADEMY_SCRIPT.new()
+		if not academy.setup(game, manager, learner_team, scenario):
+			_fail("Academy scenario setup failed.")
+			return
+		bridge.academy = academy
+		bridge.last_ball_z = game.ball.global_position.z
+		bridge.last_owner = game.ball_owner_name
 	game.rl_bridge = bridge
 	await bridge.finished
 	quit(0)

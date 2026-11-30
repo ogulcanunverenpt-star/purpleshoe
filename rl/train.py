@@ -29,6 +29,10 @@ def parse_args():
     parser.add_argument("--iterations", type=int, default=1000000, help="PPO iterations; training resumes from latest.pt")
     parser.add_argument("--episodes-per-iter", type=int, default=2)
     parser.add_argument("--minutes", type=int, default=5, help="Match length; the game accepts 5-90 in 5-minute steps")
+    parser.add_argument("--scenario", default="match", choices=(
+        "match", "empty_goal", "run_to_score_with_keeper",
+        "pass_and_shoot_with_keeper", "3_vs_1_with_keeper"),
+        help="Training situation; academy scenarios end on goal, turnover, stoppage or timeout")
     parser.add_argument("--bc-episodes", type=int, default=4)
     parser.add_argument("--bc-epochs", type=int, default=4)
     parser.add_argument("--eval-every", type=int, default=5)
@@ -93,10 +97,10 @@ def policy_actions(net, agents, deterministic, sink=None):
     return actions
 
 
-def run_match(godot, project, minutes, learner, opponent, mode, on_step):
+def run_match(godot, project, minutes, learner, opponent, mode, on_step, scenario="match"):
     return run_episode(
         godot, project,
-        learner=learner, opponent=opponent, mode=mode, minutes=minutes, on_step=on_step,
+        learner=learner, opponent=opponent, mode=mode, minutes=minutes, on_step=on_step, scenario=scenario,
     )
 
 
@@ -113,9 +117,10 @@ def collect_rl_episode(net, opponents, args, learner, opponent):
         nonlocal pending
         for name, transition in pending.items():
             transition.reward = reward
-            if name not in agents:
+            if name not in agents and (args.scenario == "match" or not agents):
                 transition.done = True
-            trajectories.setdefault(name, []).append(transition)
+            trajectory_name = name if args.scenario == "match" else "academy"
+            trajectories.setdefault(trajectory_name, []).append(transition)
         learner_agents = {name: a for name, a in agents.items() if a["side"] == "learner"}
         opponent_agents = {name: a for name, a in agents.items() if a["side"] != "learner"}
         pending = {}
@@ -124,11 +129,12 @@ def collect_rl_episode(net, opponents, args, learner, opponent):
             actions.update(policy_actions(opponent_net, opponent_agents, False))
         return actions
 
-    result = run_match(args.godot, args.project, args.minutes, learner, opponent, "rl", on_step)
+    result = run_match(args.godot, args.project, args.minutes, learner, opponent, "rl", on_step, args.scenario)
     for name, transition in pending.items():
         transition.reward = float(result["r"])
         transition.done = True
-        trajectories.setdefault(name, []).append(transition)
+        trajectory_name = name if args.scenario == "match" else "academy"
+        trajectories.setdefault(trajectory_name, []).append(transition)
     finished_steps.extend(trajectories.values())
     return finished_steps, result
 
@@ -217,7 +223,7 @@ def evaluate(net, args, episodes):
         learner = random.choice(["red", "blue"])
         result = run_match(
             args.godot, args.project, args.minutes, learner, "scripted", "rl",
-            lambda agents, _reward: policy_actions(net, agents, True),
+            lambda agents, _reward: policy_actions(net, agents, True), args.scenario,
         )
         margin = result["red"] - result["blue"]
         margins.append(margin if learner == "red" else -margin)
@@ -248,7 +254,7 @@ def main():
         samples = []
         for episode in range(args.bc_episodes):
             learner = "red" if episode % 2 == 0 else "blue"
-            result = run_match(args.godot, args.project, args.minutes, learner, "scripted", "imitate", lambda _a, _r: {})
+            result = run_match(args.godot, args.project, args.minutes, learner, "scripted", "imitate", lambda _a, _r: {}, args.scenario)
             samples.extend(result.get("samples", []))
             print(f"Imitation episode {episode + 1}: {len(samples)} samples", flush=True)
         stats = behavior_clone(net, optimizer, samples, args.bc_epochs)
@@ -269,11 +275,15 @@ def main():
 
         trajectories = []
         margins = []
+        outcomes = {}
         for _episode in range(args.episodes_per_iter):
             learner = random.choice(["red", "blue"])
-            opponent = "policy" if opponents and random.random() < 0.5 else "scripted"
+            opponent = "policy" if args.scenario == "match" and opponents and random.random() < 0.5 else "scripted"
             steps, result = collect_rl_episode(net, opponents, args, learner, opponent)
             trajectories.extend(steps)
+            if args.scenario != "match":
+                outcome = result["outcome"]
+                outcomes[outcome] = outcomes.get(outcome, 0) + 1
             margin = result["red"] - result["blue"]
             margins.append(margin if learner == "red" else -margin)
 
@@ -289,6 +299,8 @@ def main():
             f"iter {iteration}: transitions={len(batch)} mean_margin={np.mean(margins):+.2f} "
             f"stats={stats} seconds={time.time() - started:.1f}"
         )
+        if outcomes:
+            message += f" outcomes={outcomes}"
         if args.eval_every > 0 and iteration % args.eval_every == 0:
             margin = evaluate(net, args, args.eval_episodes)
             message += f" eval_vs_scripted={margin:+.2f}"

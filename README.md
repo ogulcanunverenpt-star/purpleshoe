@@ -21,6 +21,34 @@ account and lobby flow in `lobby.tscn`.
 
 The game does not play background music; sound effects and ambient sounds remain enabled.
 
+## RL academy training
+
+The optional PyTorch trainer can run short situations inspired by
+[Google Research Football's academy scenarios](https://github.com/google-research/football/tree/master/gfootball/scenarios)
+using PurpleShoe's own match physics. `empty_goal`, `run_to_score_with_keeper`,
+`pass_and_shoot_with_keeper`, and `3_vs_1_with_keeper` select progressively
+more involved situations with fixed starting positions. The nearest attacker is controlled by one policy;
+other active players use the existing scripted AI. Each episode ends on a goal,
+opponent possession, stoppage, or after 20 seconds of simulated play.
+
+Install the existing `rl/requirements.txt` dependencies in a Python environment,
+then run, for example:
+
+```powershell
+python rl\train.py --godot "C:\path\to\Godot_console.exe" --scenario empty_goal --iterations 20
+```
+
+Train the other scenarios using the same `--checkpoints` directory to continue
+from the latest checkpoint. The trainer reports the number of goals, turnovers,
+stoppages, and timeouts in each iteration. Omit `--scenario` to retain full-match training.
+Checkpoints default to `rl/checkpoints`; training takes repeated episodes and a
+checkpoint is not evidence that the policy has mastered a skill. These are
+adaptations, not Google-trained weights. Goalkeeper learning remains disabled,
+and training does not automatically enable a policy in ordinary matches.
+
+To check the academy bridge against headless Godot, set `GODOT_BIN` to the Godot
+console executable and run `python rl\academy_test.py`.
+
 ## Screenshots
 
 ### Login

@@ -67,6 +67,7 @@ var set_piece_kind := ""
 var set_piece_wall: Dictionary = {}
 var set_piece_formation: Dictionary = {}
 var foul_cooldown_until := 0
+var pending_foul: Dictionary = {}
 var restart_position := BALL_START
 var ball_curve := 0.0
 var kickoff_team := -1
@@ -1768,7 +1769,11 @@ func _apply_first_touch(player: CharacterBody3D) -> void:
 		ball_trap_time = 0.0
 		var facing := -player.global_transform.basis.z
 		facing.y = 0.0
-		ball.linear_velocity = ball.linear_velocity * 0.55 + facing.normalized() * clampf(incoming_speed * 0.22 + player_speed * 0.2, 1.0, 4.0)
+		var opponent_team := MatchManager.TEAM_RED if player.team == MatchManager.TEAM_BLUE else MatchManager.TEAM_BLUE
+		var incoming_dir := Vector3(ball.linear_velocity.x, 0.0, ball.linear_velocity.z)
+		var facing_alignment := facing.normalized().dot(-incoming_dir.normalized()) if incoming_dir.length() > 0.01 else 0.0
+		var touch_penalty := GameplayTuning.first_touch_context_penalty(_nearest_player_distance(opponent_team, player.global_position), 0.5, 0.5, incoming_speed, facing_alignment)
+		ball.linear_velocity = ball.linear_velocity * (0.55 + touch_penalty) + facing.normalized() * clampf(incoming_speed * 0.22 + player_speed * 0.2, 1.0, 4.0)
 		ball.linear_velocity.y = maxf(ball.linear_velocity.y, 0.35)
 	ball.sleeping = false
 
@@ -1927,7 +1932,29 @@ func _call_foul(offender_name: String, foul_position: Vector3):
 		BALL_RADIUS,
 		clampf(foul_position.z, -FIELD_HALF_LENGTH + 2.0, FIELD_HALF_LENGTH - 2.0)
 	)
-	_start_free_kick(location, victim_team, ("PENALTY" if near_goal else "FREE KICK") + " | MOUSE: AIM | D/S/W/A: KICK", "penalty" if near_goal else "free_kick")
+	# Open-play fouls give the fouled team a chance to keep the ball; penalties are always called.
+	if not near_goal:
+		pending_foul = {"time_ms": Time.get_ticks_msec(), "victim_team": victim_team, "location": location}
+		return
+	_start_free_kick(location, victim_team, "PENALTY | MOUSE: AIM | D/S/W/A: KICK", "penalty")
+
+# Server-side advantage check: a pending open-play foul is recalled, or discarded, once the fouled team's play develops.
+func _resolve_pending_foul() -> void:
+	if pending_foul.is_empty():
+		return
+	if goal_celebration_active or set_piece_active or kickoff_delay > 0.0:
+		pending_foul = {}
+		return
+	var victim_team: int = pending_foul.victim_team
+	var owner := get_player_node(ball_owner_name) as CharacterBody3D
+	var possession_lost: bool = owner == null or owner.team != victim_team
+	var decision := GameplayTuning.evaluate_advantage(Time.get_ticks_msec(), pending_foul.time_ms, possession_lost)
+	if decision == GameplayTuning.ADVANTAGE_CONTINUE:
+		return
+	var location: Vector3 = pending_foul.location
+	pending_foul = {}
+	if decision == GameplayTuning.ADVANTAGE_RECALL_FOUL:
+		_start_free_kick(location, victim_team, "FREE KICK | MOUSE: AIM | D/S/W/A: KICK", "free_kick")
 
 func _nearest_field_player(location: Vector3, team: int) -> CharacterBody3D:
 	var nearest: CharacterBody3D
@@ -2179,6 +2206,7 @@ func _physics_process(delta: float):
 		return
 	if goal_celebration_active:
 		return
+	_resolve_pending_foul()
 	_enforce_kickoff_positions()
 	_enforce_set_piece_spacing()
 	if kickoff_delay > 0.0:

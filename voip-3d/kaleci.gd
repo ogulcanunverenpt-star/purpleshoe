@@ -166,8 +166,11 @@ func _evaluate_incoming_shot(ctx: Dictionary) -> Dictionary:
 		var time_to_goal: float = (ctx.goal_line_z - ctx.ball_pos.z) / vz
 		if time_to_goal >= 0.0 and time_to_goal < 2.8:
 			var predicted_x: float = ctx.ball_pos.x + ctx.ball_vel.x * time_to_goal
-			# Top kaleye veya yakın çevresine yönelmişse kesişme noktasına git
-			if absf(predicted_x) < GOAL_HALF_WIDTH + 3.5:
+			var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
+			var predicted_y: float = maxf(controller.BALL_RADIUS, ctx.ball_pos.y + ctx.ball_vel.y * time_to_goal - 0.5 * gravity * time_to_goal * time_to_goal)
+			# Top kaleye veya yakın çevresine yönelmişse kesişme noktasına git (direk dışı ve üstü tehdit sayılmaz)
+			var widened_anticipation: float = (GOAL_HALF_WIDTH + 3.5) / GOAL_HALF_WIDTH
+			if GameplayTuning.is_goal_mouth_threat(predicted_x, predicted_y, GOAL_HALF_WIDTH, controller.GOAL_HEIGHT, widened_anticipation):
 				var intercept_z: float = lerpf(ctx.goal_line_z + (sign_a * 1.4), ctx.player.global_position.z, 0.35)
 				# Kale çizgisinin arkasına geçmesini engelle
 				if sign_a > 0:

@@ -7,7 +7,8 @@ import subprocess
 import tempfile
 
 
-def run_episode(godot_bin, project_dir, *, learner, opponent, mode, minutes, on_step, timeout=900):
+def run_episode(godot_bin, project_dir, *, learner, opponent, mode, minutes, on_step, timeout=900,
+                scenario="match"):
     """Run one match. on_step(agents, reward) returns actions for the agents Godot asks about.
 
     Returns the final "done" message from Godot.
@@ -27,6 +28,7 @@ def run_episode(godot_bin, project_dir, *, learner, opponent, mode, minutes, on_
         f"--opponent={opponent}",
         f"--mode={mode}",
         f"--minutes={minutes}",
+        f"--scenario={scenario}",
     ]
     log = tempfile.NamedTemporaryFile(mode="w+", suffix=".log", delete=False)
     process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)

@@ -55,6 +55,8 @@ var last_ball_z := 0.0
 var last_owner := ""
 var pending_bonus := 0.0
 var last_field_z: Dictionary = {}
+var academy: RefCounted
+var episode_outcome := ""
 
 
 func setup(match_game: Node, match_manager: Node, team: int, run_mode: String, opponent_is_policy: bool, port: int, host: String = "127.0.0.1") -> bool:
@@ -82,6 +84,8 @@ func setup(match_game: Node, match_manager: Node, team: int, run_mode: String, o
 func controls(player: CharacterBody3D) -> bool:
 	if mode != "rl" or finished_flag:
 		return false
+	if academy != null:
+		return academy.controls(player)
 	if opponent_policy:
 		return true
 	if player.team != learner_team:
@@ -137,7 +141,7 @@ func try_ball_action(player: CharacterBody3D) -> void:
 	if game.ball == null or game.ball.freeze or not game.game_started:
 		return
 	var attack_sign: float = game._attack_sign(player.team)
-	if fresh and action == ACT_NONE and _can_force_shot(player, attack_sign):
+	if academy == null and fresh and action == ACT_NONE and _can_force_shot(player, attack_sign):
 		action = ACT_SHOT
 		executed_ball[player_name] = ACT_SHOT
 	if action == ACT_NONE:
@@ -259,7 +263,7 @@ func _action_index(action: String) -> int:
 	return ACT_NONE
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if finished_flag:
 		return
 	tick += 1
@@ -268,6 +272,11 @@ func _physics_process(_delta: float) -> void:
 	elif match_started:
 		_finish()
 		return
+	if academy != null and match_started:
+		episode_outcome = academy.outcome(delta)
+		if not episode_outcome.is_empty():
+			_finish()
+			return
 	if mode == "imitate" or not match_started or tick % DECISION_TICKS != 0:
 		return
 	_decide()
@@ -331,7 +340,7 @@ func _team_reward() -> float:
 	if not owner.is_empty():
 		last_owner = owner
 	var carrier_node: CharacterBody3D = game.get_player_node(owner) if not owner.is_empty() else null
-	if carrier_node != null and carrier_node.team == learner_team:
+	if academy == null and carrier_node != null and carrier_node.team == learner_team:
 		reward += 0.005
 	reward += pending_bonus
 	pending_bonus = 0.0
@@ -421,6 +430,8 @@ func _nearest(player: CharacterBody3D, opponents: bool) -> CharacterBody3D:
 		var other := child as CharacterBody3D
 		if other == null or other == player or (other.team != player.team) != opponents:
 			continue
+		if academy != null and not other.can_process():
+			continue
 		var distance := other.global_position.distance_squared_to(player.global_position)
 		if distance < best_distance:
 			best_distance = distance
@@ -468,6 +479,10 @@ func _finish() -> void:
 	decisions.clear()
 	pending_ball.clear()
 	var payload := {"type": "done", "r": _team_reward(), "red": game.red_score, "blue": game.blue_score}
+	if academy != null:
+		payload["outcome"] = episode_outcome
+		if episode_outcome != "goal":
+			payload["r"] -= 1.0
 	if mode == "imitate":
 		payload["samples"] = samples
 	_send(payload)
