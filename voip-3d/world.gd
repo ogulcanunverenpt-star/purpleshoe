@@ -3,10 +3,12 @@ extends Node3D
 const playerScene = preload("res://character.tscn")
 const FREE_KICK_CONTROLLER_SCRIPT = preload("res://free_kick_controller.gd")
 const FOOTBALL_MATCH_CONTROLLER_SCRIPT = preload("res://football_match_controller.gd")
-const RL_BRIDGE_SCRIPT = preload("res://rl_training/rl_bridge.gd")
+const LIVE_MATCH_BRIDGES_SCRIPT = preload("res://rl_training/live_match_bridges.gd")
 const MATCH_CAMERA_OFFSET := Vector3(18.0, 14.0, 0.0)
 const GOAL_CAMERA_OFFSET := Vector3(8.0, 5.0, 7.0)
 const MATCH_CAMERA_FOLLOW_SPEED := 7.0
+const DEFAULT_RL_TRAINER_PORT := 7777
+const MATCH_AI_MODE_PATH := "user://match_ai_mode.txt"
 
 @onready var playersNode = $players
 
@@ -20,6 +22,7 @@ var goal_camera_target: Node3D
 var camera_shake_remaining := 0.0
 var goal_camera_hold := 0.0
 var match_lineup_spawned := false
+var live_match_bridges: Node
 
 func _enter_tree():
 	var game_controller: Node = get_node("GameController")
@@ -273,39 +276,52 @@ func _sync_match_lineup() -> void:
 	var controller := get_node_or_null("FootballMatchController")
 	if controller:
 		controller.prepare_initial_kickoff()
-		_start_live_rl(controller)
+		if not MatchManager.ai_only_match and _use_live_rl():
+			_start_live_rl(controller)
 
-# Attaches the RL bridge to a real match when RL_TRAINER_PORT is set on the server.
-# Only the team without a human captain is controlled by the policy; the rest stays scripted.
+func _use_live_rl() -> bool:
+	if not FileAccess.file_exists(MATCH_AI_MODE_PATH):
+		return true
+	var mode_file := FileAccess.open(MATCH_AI_MODE_PATH, FileAccess.READ)
+	if mode_file == null:
+		push_error("Cannot read match AI mode; using scripted AI.")
+		return false
+	var mode := mode_file.get_as_text().strip_edges().to_lower()
+	if mode == "rl":
+		return true
+	if mode == "script":
+		print("Match AI mode: script")
+		return false
+	push_error("Invalid match AI mode '%s'; using scripted AI." % mode)
+	return false
+
 func _start_live_rl(controller) -> void:
 	var port_text := OS.get_environment("RL_TRAINER_PORT")
-	if port_text.is_empty() or not port_text.is_valid_int():
-		return
-	var ai_teams: Array[int] = []
-	for team in [MatchManager.TEAM_BLUE, MatchManager.TEAM_RED]:
-		var has_captain := false
-		for peer_id in MatchManager.roster:
-			if int(MatchManager.roster[peer_id]["team"]) == team:
-				has_captain = true
-		if not has_captain:
-			ai_teams.append(team)
-	if ai_teams.size() != 1:
+	if port_text.is_empty():
+		port_text = str(DEFAULT_RL_TRAINER_PORT)
+	if not port_text.is_valid_int() or int(port_text) < 1 or int(port_text) > 65535:
+		push_error("Invalid RL_TRAINER_PORT: %s. Using scripted AI." % port_text)
 		return
 	var host := OS.get_environment("RL_TRAINER_HOST")
 	if host.is_empty():
 		host = "127.0.0.1"
-	var bridge = RL_BRIDGE_SCRIPT.new()
+	var bridge = LIVE_MATCH_BRIDGES_SCRIPT.new()
 	add_child(bridge)
-	if not bridge.setup(controller, MatchManager, ai_teams[0], "rl", false, int(port_text), host):
+	if not bridge.setup(controller, MatchManager, int(port_text), host):
+		push_error("RL unavailable; using scripted AI.")
 		bridge.queue_free()
 		return
+	live_match_bridges = bridge
 	controller.rl_bridge = bridge
-	bridge.finished.connect(func():
-		controller.rl_bridge = null
-		bridge.queue_free()
-	)
 
 func _clear_match_lineup() -> void:
+	var controller := get_node_or_null("FootballMatchController")
+	if is_instance_valid(live_match_bridges):
+		if controller and controller.rl_bridge == live_match_bridges:
+			controller.rl_bridge = null
+		live_match_bridges.finish()
+		live_match_bridges.queue_free()
+		live_match_bridges = null
 	for child in playersNode.get_children():
 		if child is CharacterBody3D:
 			child.queue_free()

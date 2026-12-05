@@ -1159,8 +1159,14 @@ func try_ai_ball_action(player: CharacterBody3D) -> void:
 		var is_wide := absf(player.global_position.x) > 15.5
 		var cross_receiver := _best_cross_teammate(player) if goal_distance < 26.0 and is_wide else null
 		
+		var shot_direction := _ai_clear_shot_direction(player, attack_sign)
+		if shot_direction != Vector3.ZERO:
+			action = "shot"
+			direction = shot_direction
+			power = clampf(0.55 + (goal_distance / 35.0), 0.58, 0.92)
+			curve = signf(player.global_position.x) * attack_sign * 0.55
 		# 1. ORTA VARYASYONLARI (Yüksek Orta veya Yerden Cut-Back)
-		if cross_receiver != null and (goal_distance < 14.0 or _has_nearby_opponent(player, 4.0) or roll < 0.65):
+		elif cross_receiver != null and (goal_distance < 14.0 or _has_nearby_opponent(player, 4.0) or roll < 0.65):
 			receiver = cross_receiver
 			var lead_pos := receiver.global_position + receiver.velocity * 0.28
 			direction = lead_pos - ball.global_position
@@ -1241,6 +1247,23 @@ func _ai_shot_direction(player: CharacterBody3D, attack_sign: float) -> Vector3:
 	var direction := Vector3(target_x, ball.global_position.y, attack_sign * FIELD_HALF_LENGTH) - ball.global_position
 	direction.y = 0.0
 	return direction.normalized()
+
+func _ai_clear_shot_direction(player: CharacterBody3D, attack_sign: float) -> Vector3:
+	var ball_position := Vector2(ball.global_position.x, ball.global_position.z)
+	var goal_center := Vector2(0.0, attack_sign * FIELD_HALF_LENGTH)
+	if ball_position.distance_to(goal_center) > 30.0 or absf(ball_position.x) >= 24.0:
+		return Vector3.ZERO
+	var preferred := _ai_shot_direction(player, attack_sign)
+	if attack_sign * preferred.z <= 0.0:
+		return Vector3.ZERO
+	var distance_to_line := (attack_sign * FIELD_HALF_LENGTH - ball.global_position.z) / preferred.z
+	var preferred_target := ball.global_position + preferred * distance_to_line
+	var goal_side := GOAL_HALF_WIDTH - 1.0
+	for target in [preferred_target, Vector3(-goal_side, ball.global_position.y, goal_center.y), \
+			Vector3(goal_side, ball.global_position.y, goal_center.y), Vector3(0.0, ball.global_position.y, goal_center.y)]:
+		if _ai_pass_lane_clearance(player, target) >= 1.5:
+			return (target - ball.global_position).normalized()
+	return Vector3.ZERO
 
 func _has_nearby_opponent(player: CharacterBody3D, radius: float) -> bool:
 	var other_team := MatchManager.TEAM_RED if player.team == MatchManager.TEAM_BLUE else MatchManager.TEAM_BLUE

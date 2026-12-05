@@ -1,7 +1,7 @@
 """Long-running trainer that learns from real matches.
 
 The Godot game server (see voip-3d/world.gd) opens one TCP connection per match
-when RL_TRAINER_PORT is set. This process answers each step with actions and,
+using RL_TRAINER_PORT (default 7777). This process answers each step with actions and,
 after enough transitions have been collected, runs a PPO update. It keeps
 listening between matches, so learning continues as long as games are played.
 
@@ -116,6 +116,7 @@ class Handler(socketserver.StreamRequestHandler):
         episode = {}
         pending = {}
         team_reward = 0.0
+        print(f"Match connected from {self.client_address[0]}:{self.client_address[1]}", flush=True)
         for raw in self.rfile:
             message = json.loads(raw)
             kind = message.get("type")

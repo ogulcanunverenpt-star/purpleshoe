@@ -38,6 +38,7 @@ var manager
 var mode := "rl"
 var learner_team := 1
 var opponent_policy := false
+var live_match := false
 var tick := 0
 var match_started := false
 var finished_flag := false
@@ -86,6 +87,8 @@ func controls(player: CharacterBody3D) -> bool:
 		return false
 	if academy != null:
 		return academy.controls(player)
+	if live_match:
+		return player.team == learner_team and not (game._has_human_controller(player) and game._is_player_selected(player))
 	if opponent_policy:
 		return true
 	if player.team != learner_team:
@@ -299,6 +302,7 @@ func _decide() -> void:
 	executed_ball.clear()
 	var reply = _exchange({"type": "step", "r": reward, "agents": agents})
 	if reply == null:
+		push_error("RL trainer connection lost; returning to scripted AI.")
 		_finish()
 		return
 	decisions.clear()

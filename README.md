@@ -43,8 +43,28 @@ from the latest checkpoint. The trainer reports the number of goals, turnovers,
 stoppages, and timeouts in each iteration. Omit `--scenario` to retain full-match training.
 Checkpoints default to `rl/checkpoints`; training takes repeated episodes and a
 checkpoint is not evidence that the policy has mastered a skill. These are
-adaptations, not Google-trained weights. Goalkeeper learning remains disabled,
-and training does not automatically enable a policy in ordinary matches.
+adaptations, not Google-trained weights. Goalkeeper learning remains disabled
+for academy training.
+
+## Live match RL
+
+On Windows, run `npm.cmd start` in `server`, then open `start script-rl.bat` from the project
+root and select Script AI or RL. The selection applies to new matches hosted on this computer
+under the same Windows account, including portal and invited matches; running matches keep their
+current AI. `start-rl.bat` selects RL directly. Both launchers open the game without reserving
+a game-room port. In RL mode, the launcher starts or reuses the local trainer. Portal,
+direct-hosted, and invited 11-a-side matches connect from the
+match server to the trainer at `127.0.0.1:7777`. Humans retain control of their selected
+players; the policy controls the other players on both teams and learns during matches.
+Free-kick and social modes are unchanged.
+
+Keep the trainer window open. If the trainer is unavailable or disconnects, an error is
+logged and the affected players use scripted AI. The server and trainer must run on the
+same machine unless `RL_TRAINER_HOST` is set on the game server; `RL_TRAINER_PORT` changes
+the port on both the server and trainer. If room servers use an exported game rather than
+the source project, rebuild and deploy its executable and matching PCK after game changes.
+The trainer loads `rl/checkpoints/latest.pt` when available; without a checkpoint it starts
+with untrained weights. Learning takes time and does not guarantee strong play.
 
 To check the academy bridge against headless Godot, set `GODOT_BIN` to the Godot
 console executable and run `python rl\academy_test.py`.
