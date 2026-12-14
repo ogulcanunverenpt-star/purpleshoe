@@ -285,6 +285,48 @@ static func retarget_animation(
 	return animation
 
 
+## Retargets a clip whose source skeleton is not available at runtime. rest_pose maps normalized
+## bone names to {"rest", "global"} quaternion arrays (see the extraction script), and rotations are
+## rebased on the target rest pose with the same formula as retarget_goal_dance.
+static func retarget_with_rest_pose(
+	source_animation: Animation,
+	rest_pose: Dictionary,
+	model_root: Node3D,
+	target_skeleton: Skeleton3D
+) -> Animation:
+	var animation := retarget_animation(source_animation, model_root, target_skeleton, true)
+	var target_basis := target_skeleton.transform.basis
+	for track in range(animation.get_track_count() - 1, -1, -1):
+		if animation.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		var path := animation.track_get_path(track)
+		var bone_name := String(path.get_subname(path.get_subname_count() - 1))
+		var source_entry: Dictionary = rest_pose.get(_normalized_bone_name(bone_name), {})
+		var target_index := target_skeleton.find_bone(bone_name)
+		if source_entry.is_empty() or target_index < 0:
+			animation.remove_track(track)
+			continue
+		var source_rest := _quaternion_from_array(source_entry["rest"])
+		var source_global := _quaternion_from_array(source_entry["global"])
+		var target_rest := target_skeleton.get_bone_rest(target_index).basis.orthonormalized().get_rotation_quaternion()
+		var target_global := (target_basis * target_skeleton.get_bone_global_rest(target_index).basis).orthonormalized().get_rotation_quaternion()
+		var alignment := source_global.inverse() * target_global
+		for key in range(animation.track_get_key_count(track)):
+			var source_rotation: Quaternion = animation.track_get_key_value(track, key)
+			var delta := source_rest.inverse() * source_rotation
+			animation.track_set_key_value(track, key, (target_rest * alignment.inverse() * delta * alignment).normalized())
+	return animation
+
+
+static func load_rest_pose(path: String) -> Dictionary:
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return parsed if parsed is Dictionary else {}
+
+
+static func _quaternion_from_array(values: Array) -> Quaternion:
+	return Quaternion(values[0], values[1], values[2], values[3])
+
+
 static func remove_locomotion_root_motion(animation: Animation, track_index: int) -> void:
 	var key_count := animation.track_get_key_count(track_index)
 	if animation.track_get_type(track_index) != Animation.TYPE_POSITION_3D or key_count < 2:

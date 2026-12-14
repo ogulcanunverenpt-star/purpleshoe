@@ -28,6 +28,7 @@ const KICK_SOCCERBALL_ANIMATION_SCENE = preload("res://Assets/FootballHuman/Kick
 const FALL_FLAT_ANIMATION_SCENE = preload("res://Assets/FootballHuman/Fall Flat.fbx")
 # Mesh-free animation extracted from the Mixamo GLBs (see Assets/FootballHuman/Tackle Clips).
 const CR7_SLIDE_TACKLE_ANIMATION = preload("res://Assets/FootballHuman/Tackle Clips/cr7_slide_tackle.res")
+const CR7_SLIDE_REST_POSE_PATH := "res://Assets/FootballHuman/Tackle Clips/cr7_slide_tackle_rest.json"
 const SOCCER_FALL_TACKLE_ANIMATION = preload("res://Assets/FootballHuman/Tackle Clips/soccer_tackle.res")
 const FOOTBALL_MODEL_UTILS = preload("res://football_model_utils.gd")
 const ENTRANCE_WALK_SPEED := 4.0
@@ -1407,10 +1408,12 @@ func _setup_animations():
 				&"kick"
 			)
 			_install_match_fall_flat_animation()
-			_install_match_tackle_animation(CR7_SLIDE_TACKLE_ANIMATION, &"slide_tackle")
+			_install_match_tackle_animation(
+				CR7_SLIDE_TACKLE_ANIMATION,
+				&"slide_tackle",
+				FOOTBALL_MODEL_UTILS.load_rest_pose(CR7_SLIDE_REST_POSE_PATH)
+			)
 			_install_match_tackle_animation(SOCCER_FALL_TACKLE_ANIMATION, &"tackle")
-			if not animation_player.animation_finished.is_connected(_on_tackle_animation_finished):
-				animation_player.animation_finished.connect(_on_tackle_animation_finished)
 			for celebration_name in FOOTBALL_MODEL_UTILS.GOAL_CELEBRATION_SCENES:
 				_install_match_animation(
 					FOOTBALL_MODEL_UTILS.GOAL_CELEBRATION_SCENES[celebration_name],
@@ -1485,14 +1488,20 @@ func _install_match_animation(
 		_match_animation_cache[cache_key] = animation
 	_add_match_library_animation(target_animation_name, animation)
 
-func _install_match_tackle_animation(source_animation: Animation, target_animation_name: StringName) -> void:
+func _install_match_tackle_animation(source_animation: Animation, target_animation_name: StringName, rest_pose: Dictionary = {}) -> void:
 	var target_skeletons := active_model.find_children("*", "Skeleton3D", true, false)
 	if target_skeletons.is_empty():
 		push_error("The match player model has no Skeleton3D for animation %s." % target_animation_name)
 		return
-	var animation := FOOTBALL_MODEL_UTILS.retarget_animation(
-		source_animation, active_model, target_skeletons[0] as Skeleton3D, true
-	)
+	var animation: Animation
+	if rest_pose.is_empty():
+		animation = FOOTBALL_MODEL_UTILS.retarget_animation(
+			source_animation, active_model, target_skeletons[0] as Skeleton3D, true
+		)
+	else:
+		animation = FOOTBALL_MODEL_UTILS.retarget_with_rest_pose(
+			source_animation, rest_pose, active_model, target_skeletons[0] as Skeleton3D
+		)
 	if animation.get_track_count() == 0:
 		push_error("Tackle animation %s has no bones compatible with the match player model." % target_animation_name)
 		return
@@ -1580,13 +1589,6 @@ func sync_animation(animation_name: String, speed_scale: float):
 			current_animation = animation_name
 			animation_player.play(animation_name)
 		animation_player.speed_scale = speed_scale
-
-func _on_tackle_animation_finished(animation_name: StringName):
-	# A slide ends on the ground, so the falling part plays the Soccer Tackle clip.
-	if animation_name == &"slide_tackle" and tackle_clip_name == "slide_tackle":
-		tackle_clip_name = "tackle"
-		current_animation = ""
-		_play_animation("tackle")
 
 func _update_movement_animation():
 	if goal_celebration_active:
