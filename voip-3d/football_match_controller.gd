@@ -2016,6 +2016,8 @@ func _enforce_kickoff_positions() -> void:
 func enforce_kickoff_position(candidate: CharacterBody3D) -> void:
 	if kickoff_team < 0 or candidate == null or candidate.role not in [MatchManager.ROLE_PLAYER, MatchManager.ROLE_GOALKEEPER]:
 		return
+	if candidate.entrance_active:
+		return
 	var own_half := _own_half_sign(candidate.team)
 	var position := candidate.global_position
 	if position.z * own_half < 0.0:
@@ -2037,6 +2039,9 @@ func _own_half_sign(team: int) -> float:
 	return -_attack_sign(team)
 
 func _auto_kickoff(delta: float) -> void:
+	if _players_entering():
+		kickoff_wait = 0.0
+		return
 	kickoff_wait += delta
 	if kickoff_wait < 15.0:
 		return
@@ -3009,9 +3014,19 @@ func prepare_initial_kickoff() -> void:
 		return
 	if kickoff_team < 0 or ball == null or ball.global_position.distance_to(BALL_START) >= 0.5:
 		return
+	while _players_entering() and game_started:
+		await get_tree().physics_frame
+	if not multiplayer.is_server() or not game_started or ball == null:
+		return
 	restart_position = BALL_START
 	kickoff_wait = 0.0
 	reset_players_for_kickoff.rpc(kickoff_team)
+
+func _players_entering() -> bool:
+	for child in players.get_children():
+		if child is CharacterBody3D and child.entrance_active:
+			return true
+	return false
 
 func _ensure_initial_local_selection() -> void:
 	var team := MatchManager.local_team()

@@ -27,6 +27,7 @@ const HUMAN_MODEL_SCENE = preload("res://Assets/FootballHuman/Soccer Pass.fbx")
 const KICK_SOCCERBALL_ANIMATION_SCENE = preload("res://Assets/FootballHuman/Kick Soccerball.fbx")
 const FALL_FLAT_ANIMATION_SCENE = preload("res://Assets/FootballHuman/Fall Flat.fbx")
 const FOOTBALL_MODEL_UTILS = preload("res://football_model_utils.gd")
+const ENTRANCE_WALK_SPEED := 4.0
 
 static var _match_animation_cache: Dictionary = {}
 
@@ -46,6 +47,9 @@ static var _match_animation_cache: Dictionary = {}
 @export var field_slot := -1
 @export var is_ai := false
 var spawn_position := Vector3.ZERO
+var entrance_active := false
+var entrance_target := Vector3.ZERO
+var entrance_delay := 0.0
 var is_diving := false
 var is_local_selected := false
 
@@ -369,11 +373,39 @@ func _update_match_local_process(delta: float) -> void:
 	match_clear_held = Input.is_key_pressed(KEY_D)
 	_update_match_action_charge(delta)
 
+func start_entrance(target: Vector3, delay: float) -> void:
+	entrance_target = target
+	entrance_delay = delay
+	entrance_active = true
+
+# Server-side walk from the players' tunnel to the formation spot before kickoff.
+func _update_entrance(delta: float) -> void:
+	if entrance_delay > 0.0:
+		entrance_delay = maxf(0.0, entrance_delay - delta)
+		_play_animation("Idle")
+		return
+	var to_target := entrance_target - global_position
+	to_target.y = 0.0
+	var distance := to_target.length()
+	if distance <= ENTRANCE_WALK_SPEED * delta:
+		global_position = Vector3(entrance_target.x, global_position.y, entrance_target.z)
+		entrance_active = false
+		velocity = Vector3.ZERO
+		_play_animation("Idle")
+		return
+	var direction := to_target / distance
+	global_position += direction * ENTRANCE_WALK_SPEED * delta
+	rotation.y = atan2(direction.x, direction.z)
+	_play_animation("walk" if animation_player != null and animation_player.has_animation(&"walk") else "run")
+
 func _match_server_physics(delta: float) -> void:
 	var game := _get_game_controller()
 	if game == null or not game.game_started:
 		velocity = Vector3.ZERO
 		match_movement_velocity = Vector3.ZERO
+		return
+	if entrance_active:
+		_update_entrance(delta)
 		return
 	if goal_celebration_active:
 		velocity = Vector3.ZERO

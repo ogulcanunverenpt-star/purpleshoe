@@ -262,6 +262,10 @@ func _sync_match_lineup() -> void:
 			player.rotation.y = player_spawn_yaw - playersNode.global_rotation.y
 			player.velocity = Vector3.ZERO
 			player.spawn_position = player_spawn_position
+			var tunnel := _tunnel_entrance_point(field_slot)
+			if tunnel.is_finite():
+				player.position = playersNode.to_local(tunnel)
+				player.start_entrance(player_spawn_position, field_slot * 0.4)
 			playersNode.add_child(player, true)
 		var keeper = playerScene.instantiate()
 		keeper.name = str(10000 + team * 100 + MatchManager.MAX_FIELD_PLAYERS_PER_TEAM)
@@ -278,6 +282,18 @@ func _sync_match_lineup() -> void:
 		controller.prepare_initial_kickoff()
 		if not MatchManager.ai_only_match and _use_live_rl():
 			_start_live_rl(controller)
+
+func _tunnel_entrance_point(field_slot: int) -> Vector3:
+	var stadium := get_node_or_null("MatchEnvironment/Stadium")
+	if stadium == null:
+		return Vector3.INF
+	var mouth := stadium.find_child("TunnelMouth", true, false) as Node3D
+	if mouth == null:
+		return Vector3.INF
+	var point := mouth.global_position
+	point.y = 0.0
+	point.z += (field_slot - 4) * 0.6
+	return point
 
 func _use_live_rl() -> bool:
 	if not FileAccess.file_exists(MATCH_AI_MODE_PATH):
