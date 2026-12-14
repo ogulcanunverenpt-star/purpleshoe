@@ -38,9 +38,6 @@ const MOCAP_CLIP_DIR := "res://Assets/FootballHuman/Mocap Clips/"
 # Time in each action clip where the foot meets the ball (peak leg swing); the ball launches at this point.
 const SHOT_CONTACT_TIME := 0.40
 const PASS_CONTACT_TIME := 0.33
-# A key with the ball: iClone power kick; 1.77 s is the peak right-foot swing (measured).
-const POWER_KICK_CLIP := "mocap_09_power_kick"
-const POWER_KICK_CONTACT_TIME := 1.77
 # Goalkeeper save (iClone goalkeeper_save_01); plays on a catch and holds for the lock time.
 const KEEPER_SAVE_CLIP := "mocap_15_goalkeeper_save_01"
 const KEEPER_SAVE_LOCK_TIME := 1.5
@@ -839,7 +836,7 @@ func _request_action(action: String, power: float):
 				_play_animation("ball_pass" if animation_player != null and animation_player.has_animation(&"ball_pass") else "pass")
 			elif action == "pass":
 				_play_animation("pass")
-			# "cross" (A) plays the power kick through the broadcast so the ball leaves on contact.
+			# "cross" (A) plays the shot clip through the broadcast so the ball leaves on contact.
 		var direction: Vector3 = match_action_direction() if MatchManager.game_mode == MatchManager.MODE_MATCH else -$Camera3D.global_transform.basis.z
 		game.request_ball_action(direction, power, 0.0, action, name if MatchManager.game_mode == MatchManager.MODE_MATCH else "")
 
@@ -1279,7 +1276,8 @@ func play_action_local(animation_name: String):
 		"through", "lofted_through":
 			clip_name = "ball_pass" if animation_player != null and animation_player.has_animation(&"ball_pass") else "pass"
 		"cross":
-			clip_name = POWER_KICK_CLIP if animation_player != null and animation_player.has_animation(POWER_KICK_CLIP) else "pass"
+			# A with the ball uses the same kick clip and contact time as D.
+			clip_name = "shot" if animation_player != null and animation_player.has_animation(&"shot") else "pass"
 		"header":
 			clip_name = "jump"
 		"slide_tackle":
@@ -1305,8 +1303,6 @@ func _action_contact_time(clip_name: String) -> float:
 			return SHOT_CONTACT_TIME
 		"pass", "ball_pass":
 			return PASS_CONTACT_TIME
-		POWER_KICK_CLIP:
-			return POWER_KICK_CONTACT_TIME
 	return 0.0
 
 func goal_celebration_duration(animation: StringName) -> float:
