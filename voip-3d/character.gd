@@ -33,6 +33,8 @@ const SOCCER_FALL_TACKLE_ANIMATION = preload("res://Assets/FootballHuman/Tackle 
 # Mesh-free shot (D) and through-ball pass (W) clips extracted from Strike Foward Jog.fbx / Soccer Pass.fbx.
 const STRIKE_SHOT_ANIMATION = preload("res://Assets/FootballHuman/Action Clips/strike_shot.res")
 const SOCCER_PASS_ANIMATION = preload("res://Assets/FootballHuman/Action Clips/soccer_pass.res")
+# Mesh-free mocap clips from the iClone set; each file installs as mocap_<file name>.
+const MOCAP_CLIP_DIR := "res://Assets/FootballHuman/Mocap Clips/"
 # Time in each action clip where the foot meets the ball (peak leg swing); the ball launches at this point.
 const SHOT_CONTACT_TIME := 0.40
 const PASS_CONTACT_TIME := 0.33
@@ -1447,6 +1449,7 @@ func _setup_animations():
 			_install_match_tackle_animation(SOCCER_FALL_TACKLE_ANIMATION, &"tackle")
 			_install_match_tackle_animation(STRIKE_SHOT_ANIMATION, &"shot")
 			_install_match_tackle_animation(SOCCER_PASS_ANIMATION, &"ball_pass")
+			_install_mocap_clips()
 			for celebration_name in FOOTBALL_MODEL_UTILS.GOAL_CELEBRATION_SCENES:
 				_install_match_animation(
 					FOOTBALL_MODEL_UTILS.GOAL_CELEBRATION_SCENES[celebration_name],
@@ -1520,6 +1523,18 @@ func _install_match_animation(
 		animation.loop_mode = Animation.LOOP_NONE
 		_match_animation_cache[cache_key] = animation
 	_add_match_library_animation(target_animation_name, animation)
+
+func _install_mocap_clips() -> void:
+	for file_name in DirAccess.get_files_at(MOCAP_CLIP_DIR):
+		# Exported builds list remapped resources with a .remap suffix.
+		var clip_file := file_name.trim_suffix(".remap")
+		if not clip_file.ends_with(".res"):
+			continue
+		var clip := load(MOCAP_CLIP_DIR + clip_file) as Animation
+		if clip == null:
+			push_error("Could not load mocap clip %s" % clip_file)
+			continue
+		_install_match_tackle_animation(clip, StringName("mocap_" + clip_file.get_basename()))
 
 func _install_match_tackle_animation(source_animation: Animation, target_animation_name: StringName, rest_pose: Dictionary = {}) -> void:
 	var target_skeletons := active_model.find_children("*", "Skeleton3D", true, false)
