@@ -40,8 +40,9 @@ const TACKLE_SPEED := 9.0
 # Contact happens when the tackling foot reaches the ball in the animation (CR7 slide ~0.5 s, Soccer Tackle ~0.8 s).
 const SLIDE_TACKLE_CONTACT_DELAY := 0.5
 const FALL_TACKLE_CONTACT_DELAY := 0.8
-const SLIDE_TACKLE_DURATION := 1.0
-const FALL_TACKLE_DURATION := 1.4
+# Match the clip lengths (CR7 slide 1.767 s, Soccer Tackle 2.533 s) so the whole animation plays.
+const SLIDE_TACKLE_DURATION := 1.767
+const FALL_TACKLE_DURATION := 2.533
 const PLAYER_SEPARATION := 0.9
 const BALL_CONTROL_DISTANCE := 0.9
 const BALL_CONTROL_OFFSET := 0.65
