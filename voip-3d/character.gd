@@ -30,6 +30,8 @@ const FALL_FLAT_ANIMATION_SCENE = preload("res://Assets/FootballHuman/Fall Flat.
 const CR7_SLIDE_TACKLE_ANIMATION = preload("res://Assets/FootballHuman/Tackle Clips/cr7_slide_tackle.res")
 const CR7_SLIDE_REST_POSE_PATH := "res://Assets/FootballHuman/Tackle Clips/cr7_slide_tackle_rest.json"
 const SOCCER_FALL_TACKLE_ANIMATION = preload("res://Assets/FootballHuman/Tackle Clips/soccer_tackle.res")
+# Time in the Soccer clip where the hips start dropping (the fall); matches FALL_TACKLE_CONTACT_DELAY.
+const SOCCER_FALL_START_TIME := 1.3
 const FOOTBALL_MODEL_UTILS = preload("res://football_model_utils.gd")
 const ENTRANCE_WALK_SPEED := 4.0
 
@@ -1234,10 +1236,12 @@ func play_action_local(animation_name: String):
 		_set_match_keeper_catch_pose()
 		return
 	if animation_name == "fall_flat":
-		# Victim's fall uses the Soccer tackle clip (policeman fall), not Fall Flat.
+		# Victim's fall uses the Soccer tackle clip, starting at its fall onset so the fall begins with the hit.
 		if animation_player != null and animation_player.has_animation(&"tackle"):
-			tackle_stun_timer = maxf(tackle_stun_timer, animation_player.get_animation(&"tackle").length)
+			var fall_clip := animation_player.get_animation(&"tackle")
+			tackle_stun_timer = maxf(tackle_stun_timer, fall_clip.length - SOCCER_FALL_START_TIME)
 			_play_animation("tackle")
+			animation_player.seek(SOCCER_FALL_START_TIME, true)
 		else:
 			tackle_stun_timer = maxf(tackle_stun_timer, 0.9)
 			_play_animation("fall")
