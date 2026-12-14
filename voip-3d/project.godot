@@ -25,6 +25,7 @@ boot_splash/bg_color.web=Color(0.055, 0.031, 0.102, 1)
 [audio]
 
 buses/default_bus_layout="uid://kbsk1tp0qxmt"
+general/text_to_speech=true
 driver/enable_input=true
 
 [autoload]
@@ -33,6 +34,19 @@ MatchManager="*res://match_manager.gd"
 AudioManager="*res://openworld/audio_manager.gd"
 NetJoin="*res://net_join.gd"
 MatrixClient="*res://matrix_client.gd"
+GameSettings="*res://football27/scripts/autoload/game_settings.gd"
+SceneRouter="*res://football27/scripts/autoload/scene_router.gd"
+AudioBank="*res://football27/scripts/autoload/audio_bank.gd"
+DebugCapture="*res://football27/scripts/autoload/debug_capture.gd"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1600
+window/size/window_height_override=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 
 [dotnet]
 
@@ -75,11 +89,18 @@ esc={
 ]
 }
 
+[physics]
+
+common/physics_ticks_per_second=120
+common/max_physics_steps_per_frame=12
+common/physics_interpolation=true
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=2
 
 [shader_globals]
 

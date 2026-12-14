@@ -1,0 +1,146 @@
+[
+	{
+		"id": "st_cas",
+		"name": "Estadio Muralla",
+		"city": "Castellar",
+		"nation": "val",
+		"capacity": 30200,
+		"style": "traditional",
+		"fictional": true
+	},
+	{
+		"id": "st_har",
+		"name": "The Quayside",
+		"city": "Harbourside",
+		"nation": "abn",
+		"capacity": 38400,
+		"style": "traditional",
+		"fictional": true
+	},
+	{
+		"id": "st_irv",
+		"name": "Foundry Road",
+		"city": "Ironvale",
+		"nation": "abn",
+		"capacity": 33100,
+		"style": "english",
+		"fictional": true
+	},
+	{
+		"id": "st_kng",
+		"name": "Royal Mere Park",
+		"city": "Kingsmere",
+		"nation": "abn",
+		"capacity": 35600,
+		"style": "english",
+		"fictional": true
+	},
+	{
+		"id": "st_lak",
+		"name": "Lakeside Arena",
+		"city": "Lakemoor",
+		"nation": "abn",
+		"capacity": 47500,
+		"style": "german",
+		"fictional": true
+	},
+	{
+		"id": "st_mer",
+		"name": "Meridian Park",
+		"city": "Meridian",
+		"nation": "abn",
+		"capacity": 61200,
+		"style": "english",
+		"fictional": true
+	},
+	{
+		"id": "st_mon",
+		"name": "Campo del Rio",
+		"city": "Montebravo",
+		"nation": "val",
+		"capacity": 9800,
+		"style": "training",
+		"fictional": true
+	},
+	{
+		"id": "st_n_esm",
+		"name": "Estmark National Stadium",
+		"city": "Estmark City",
+		"nation": "esm",
+		"capacity": 64000,
+		"style": "international",
+		"fictional": true
+	},
+	{
+		"id": "st_n_kld",
+		"name": "Kalindor National Stadium",
+		"city": "Kalindor City",
+		"nation": "kld",
+		"capacity": 64000,
+		"style": "international",
+		"fictional": true
+	},
+	{
+		"id": "st_nor",
+		"name": "Gatehouse Lane",
+		"city": "Northgate",
+		"nation": "abn",
+		"capacity": 29700,
+		"style": "traditional",
+		"fictional": true
+	},
+	{
+		"id": "st_pos",
+		"name": "Lighthouse Stadium",
+		"city": "Solenne",
+		"nation": "abn",
+		"capacity": 52800,
+		"style": "international",
+		"fictional": true
+	},
+	{
+		"id": "st_pue",
+		"name": "Estadio Faro",
+		"city": "Puertoluz",
+		"nation": "val",
+		"capacity": 54100,
+		"style": "spanish",
+		"fictional": true
+	},
+	{
+		"id": "st_red",
+		"name": "Cliff Top Ground",
+		"city": "Redcliff",
+		"nation": "abn",
+		"capacity": 21900,
+		"style": "traditional",
+		"fictional": true
+	},
+	{
+		"id": "st_ros",
+		"name": "Jardin Stadium",
+		"city": "Rosaleda",
+		"nation": "val",
+		"capacity": 26800,
+		"style": "german",
+		"fictional": true
+	},
+	{
+		"id": "st_sie",
+		"name": "Estadio del Monte",
+		"city": "Sierra Alta",
+		"nation": "val",
+		"capacity": 72400,
+		"style": "spanish",
+		"fictional": true
+	},
+	{
+		"id": "st_uni",
+		"name": "Campo Valmar",
+		"city": "Valmar",
+		"nation": "val",
+		"capacity": 41000,
+		"style": "international",
+		"fictional": true
+	}
+]

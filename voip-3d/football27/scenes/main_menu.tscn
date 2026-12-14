@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://football27/scripts/ui/main_menu.gd" id="1"]
+
+[node name="MainMenu" type="Node3D"]
+script = ExtResource("1")

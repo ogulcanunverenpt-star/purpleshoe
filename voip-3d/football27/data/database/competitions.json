@@ -1,0 +1,72 @@
+[
+	{
+		"id": "abn_pd",
+		"name": "Albrenn Premier Division",
+		"type": "league",
+		"nation": "abn",
+		"format": "double round-robin",
+		"season": "2026/27",
+		"teams": [
+			"c_mer",
+			"c_har",
+			"c_nor",
+			"c_irv",
+			"c_pos",
+			"c_lak",
+			"c_red",
+			"c_kng"
+		],
+		"fictional": true,
+		"status": "data only (competition mode in development)"
+	},
+	{
+		"id": "ccc",
+		"name": "Continental Champions Cup",
+		"type": "continental_club",
+		"season": "2026/27",
+		"format": "two groups of three, then semi-finals and final",
+		"teams": [
+			"c_mer",
+			"c_pos",
+			"c_lak",
+			"c_har",
+			"c_sie",
+			"c_pue"
+		],
+		"fictional": true,
+		"status": "data only (competition mode in development)"
+	},
+	{
+		"id": "nch",
+		"name": "Nations Championship",
+		"type": "international",
+		"season": "2026/27",
+		"format": "single round-robin, top two meet in the final",
+		"teams": [
+			"n_abn",
+			"n_val",
+			"n_esm",
+			"n_kld"
+		],
+		"fictional": true,
+		"status": "data only (competition mode in development)"
+	},
+	{
+		"id": "val_pr",
+		"name": "Primera Valdora",
+		"type": "league",
+		"nation": "val",
+		"format": "double round-robin",
+		"season": "2026/27",
+		"teams": [
+			"c_sie",
+			"c_pue",
+			"c_uni",
+			"c_cas",
+			"c_ros",
+			"c_mon"
+		],
+		"fictional": true,
+		"status": "data only (competition mode in development)"
+	}
+]

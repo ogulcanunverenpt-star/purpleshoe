@@ -1,0 +1,912 @@
+[
+	{
+		"id": "c_mer",
+		"kind": "club",
+		"name": "FC Meridian",
+		"short_name": "MER",
+		"nation": "abn",
+		"league": "abn_pd",
+		"city": "Meridian",
+		"stadium": "st_mer",
+		"formation": "4-3-3",
+		"tactics": "Possession",
+		"fictional": true,
+		"data_source": "f27-generated",
+		"squad": {
+			"starting": [
+				"P00001",
+				"P00009",
+				"P00004",
+				"P00005",
+				"P00010",
+				"P00013",
+				"P00014",
+				"P00015",
+				"P00019",
+				"P00022",
+				"P00018"
+			],
+			"bench": [
+				"P00002",
+				"P00008",
+				"P00012",
+				"P00020",
+				"P00021",
+				"P00016",
+				"P00017",
+				"P00006",
+				"P00011"
+			],
+			"reserves": [
+				"P00007",
+				"P00023",
+				"P00003"
+			]
+		},
+		"captain": "P00004",
+		"takers": {
+			"penalty": "P00022",
+			"free_kick": "P00022",
+			"corner": "P00010"
+		}
+	},
+	{
+		"id": "c_har",
+		"kind": "club",
+		"name": "Harbourside Rovers",
+		"short_name": "HAR",
+		"nation": "abn",
+		"league": "abn_pd",
+		"city": "Harbourside",
+		"stadium": "st_har",
+		"formation": "4-2-3-1",
+		"tactics": "Counter-attack",
+		"fictional": true,
+		"data_source": "f27-generated",
+		"squad": {
+			"starting": [
+				"P00024",
+				"P00031",
+				"P00027",
+				"P00028",
+				"P00033",
+				"P00035",
+				"P00037",
+				"P00042",
+				"P00040",
+				"P00043",
+				"P00045"
+			],
+			"bench": [
+				"P00025",
+				"P00029",
+				"P00039",
+				"P00036",
+				"P00038",
+				"P00044",
+				"P00032",
+				"P00041",
+				"P00034"
+			],
+			"reserves": [
+				"P00046",
+				"P00026",
+				"P00030"
+			]
+		},
+		"captain": "P00045",
+		"takers": {
+			"penalty": "P00045",
+			"free_kick": "P00045",
+			"corner": "P00037"
+		}
+	},
+	{
+		"id": "c_nor",
+		"kind": "club",
+		"name": "Northgate Athletic",
+		"short_name": "NOR",
+		"nation": "abn",
+		"league": "abn_pd",
+		"city": "Northgate",
+		"stadium": "st_nor",
+		"formation": "4-4-2",
+		"tactics": "Balanced",
+		"fictional": true,
+		"data_source": "f27-generated",
+		"squad": {
+			"starting": [
+				"P00047",
+				"P00054",
+				"P00050",
+				"P00052",
+				"P00057",
+				"P00064",
+				"P00060",
+				"P00058",
+				"P00066",
+				"P00068",
+				"P00069"
+			],
+			"bench": [
+				"P00048",
+				"P00051",
+				"P00065",
+				"P00061",
+				"P00062",
+				"P00063",
+				"P00056",
+				"P00059",
+				"P00067"
+			],
+			"reserves": [
+				"P00055",
+				"P00049",
+				"P00053"
+			]
+		},
+		"captain": "P00054",
+		"takers": {
+			"penalty": "P00068",
+			"free_kick": "P00058",
+			"corner": "P00054"
+		}
+	},
+	{
+		"id": "c_irv",
+		"kind": "club",
+		"name": "Ironvale United",
+		"short_name": "IRV",
+		"nation": "abn",
+		"league": "abn_pd",
+		"city": "Ironvale",
+		"stadium": "st_irv",
+		"formation": "4-4-2",
+		"tactics": "Low block",
+		"fictional": true,
+		"data_source": "f27-generated",
+		"squad": {
+			"starting": [
+				"P00070",
+				"P00077",
+				"P00074",
+				"P00073",
+				"P00079",
+				"P00087",
+				"P00084",
+				"P00081",
+				"P00089",
+				"P00091",
+				"P00092"
+			],
+			"bench": [
+				"P00071",
+				"P00083",
+				"P00086",
+				"P00090",
+				"P00075",
+				"P00080",
+				"P00088",
+				"P00085",
+				"P00076"
+			],
+			"reserves": [
+				"P00082",
+				"P00072",
+				"P00078"
+			]
+		},
+		"captain": "P00077",
+		"takers": {
+			"penalty": "P00091",
+			"free_kick": "P00091",
+			"corner": "P00077"
+		}
+	},
+	{
+		"id": "c_pos",
+		"kind": "club",
+		"name": "Port Solenne",
+		"short_name": "POS",
+		"nation": "abn",
+		"league": "abn_pd",
+		"city": "Solenne",
+		"stadium": "st_pos",
+		"formation": "3-5-2",
+		"tactics": "High press",
+		"fictional": true,
+		"data_source": "f27-generated",
+		"squad": {
+			"starting": [
+				"P00093",
+				"P00096",
+				"P00097",
+				"P00098",
+				"P00100",
+				"P00107",
+				"P00105",
+				"P00106",
+				"P00102",
+				"P00114",
+				"P00111"
+			],
+			"bench": [
+				"P00094",
+				"P00112",
+				"P00109",
+				"P00104",
+				"P00113",
+				"P00110",
+				"P00108",
+				"P00103",
+				"P00115"
+			],
+			"reserves": [
+				"P00095",
+				"P00099",
+				"P00101"
+			]
+		},
+		"captain": "P00096",
+		"takers": {
+			"penalty": "P00114",
+			"free_kick": "P00107",
+			"corner": "P00107"
+		}
+	},
+	{
+		"id": "c_lak",
+		"kind": "club",
+		"name": "Lakemoor City",
+		"short_name": "LAK",
+		"nation": "abn",
+		"league": "abn_pd",
+		"city": "Lakemoor",
+		"stadium": "st_lak",
+		"formation": "4-3-3",
+		"tactics": "Balanced",
+		"fictional": true,
+		"data_source": "f27-generated",
+		"squad": {
+			"starting": [
+				"P00117",
+				"P00123",
+				"P00120",
+				"P00121",
+				"P00125",
+				"P00129",
+				"P00130",
+				"P00132",
+				"P00135",
+				"P00138",
+				"P00133"
+			],
+			"bench": [
+				"P00116",
+				"P00128",
+				"P00127",
+				"P00136",
+				"P00137",
+				"P00124",
+				"P00134",
+				"P00119",
+				"P00122"
+			],
+			"reserves": [
+				"P00131",
+				"P00126",
+				"P00118"
+			]
+		},
+		"captain": "P00120",
+		"takers": {
+			"penalty": "P00132",
+			"free_kick": "P00133",
+			"corner": "P00133"
+		}
+	},
+	{
+		"id": "c_red",
+		"kind": "club",
+		"name": "Redcliff Town",
+		"short_name": "RED",
+		"nation": "abn",
+		"league": "abn_pd",
+		"city": "Redcliff",
+		"stadium": "st_red",
+		"formation": "5-3-2",
+		"tactics": "Park the bus",
+		"fictional": true,
+		"data_source": "f27-generated",
+		"squad": {
+			"starting": [
+				"P00139",
+				"P00146",
+				"P00143",
+				"P00142",
+				"P00144",
+				"P00148",
+				"P00153",
+				"P00152",
+				"P00154",
+				"P00160",
+				"P00161"
+			],
+			"bench": [
+				"P00140",
+				"P00159",
+				"P00150",
+				"P00156",
+				"P00158",
+				"P00149",
+				"P00147",
+				"P00155",
+				"P00157"
+			],
+			"reserves": [
+				"P00151",
+				"P00141",
+				"P00145"
+			]
+		},
+		"captain": "P00160",
+		"takers": {
+			"penalty": "P00160",
+			"free_kick": "P00160",
+			"corner": "P00146"
+		}
+	},
+	{
+		"id": "c_kng",
+		"kind": "club",
+		"name": "Kingsmere Albion",
+		"short_name": "KNG",
+		"nation": "abn",
+		"league": "abn_pd",
+		"city": "Kingsmere",
+		"stadium": "st_kng",
+		"formation": "4-2-3-1",
+		"tactics": "Balanced",
+		"fictional": true,
+		"data_source": "f27-generated",
+		"squad": {
+			"starting": [
+				"P00162",
+				"P00170",
+				"P00165",
+				"P00166",
+				"P00171",
+				"P00173",
+				"P00175",
+				"P00179",
+				"P00176",
+				"P00181",
+				"P00183"
+			],
+			"bench": [
+				"P00163",
+				"P00167",
+				"P00180",
+				"P00178",
+				"P00172",
+				"P00177",
+				"P00184",
+				"P00174",
+				"P00182"
+			],
+			"reserves": [
+				"P00164",
+				"P00169",
+				"P00168"
+			]
+		},
+		"captain": "P00183",
+		"takers": {
+			"penalty": "P00183",
+			"free_kick": "P00183",
+			"corner": "P00171"
+		}
+	},
+	{
+		"id": "c_sie",
+		"kind": "club",
+		"name": "CD Sierra Alta",
+		"short_name": "SIE",
+		"nation": "val",
+		"league": "val_pr",
+		"city": "Sierra Alta",
+		"stadium": "st_sie",
+		"formation": "4-3-3",
+		"tactics": "Possession",
+		"fictional": true,
+		"data_source": "f27-generated",
+		"squad": {
+			"starting": [
+				"P00185",
+				"P00195",
+				"P00189",
+				"P00190",
+				"P00194",
+				"P00198",
+				"P00199",
+				"P00200",
+				"P00202",
+				"P00206",
+				"P00204"
+			],
+			"bench": [
+				"P00186",
+				"P00196",
+				"P00188",
+				"P00205",
+				"P00192",
+				"P00207",
+				"P00201",
+				"P00197",
+				"P00193"
+			],
+			"reserves": [
+				"P00203",
+				"P00187",
+				"P00191"
+			]
+		},
+		"captain": "P00189",
+		"takers": {
+			"penalty": "P00206",
+			"free_kick": "P00198",
+			"corner": "P00195"
+		}
+	},
+	{
+		"id": "c_pue",
+		"kind": "club",
+		"name": "Puertoluz CF",
+		"short_name": "PUE",
+		"nation": "val",
+		"league": "val_pr",
+		"city": "Puertoluz",
+		"stadium": "st_pue",
+		"formation": "4-4-2",
+		"tactics": "Counter-attack",
+		"fictional": true,
+		"data_source": "f27-generated",
+		"squad": {
+			"starting": [
+				"P00209",
+				"P00215",
+				"P00212",
+				"P00211",
+				"P00217",
+				"P00225",
+				"P00221",
+				"P00222",
+				"P00227",
+				"P00229",
+				"P00230"
+			],
+			"bench": [
+				"P00208",
+				"P00219",
+				"P00218",
+				"P00213",
+				"P00216",
+				"P00220",
+				"P00223",
+				"P00210",
+				"P00226"
+			],
+			"reserves": [
+				"P00228",
+				"P00224",
+				"P00214"
+			]
+		},
+		"captain": "P00229",
+		"takers": {
+			"penalty": "P00229",
+			"free_kick": "P00229",
+			"corner": "P00215"
+		}
+	},
+	{
+		"id": "c_uni",
+		"kind": "club",
+		"name": "Union Valmar",
+		"short_name": "UNI",
+		"nation": "val",
+		"league": "val_pr",
+		"city": "Valmar",
+		"stadium": "st_uni",
+		"formation": "4-2-3-1",
+		"tactics": "High press",
+		"fictional": true,
+		"data_source": "f27-generated",
+		"squad": {
+			"starting": [
+				"P00231",
+				"P00238",
+				"P00234",
+				"P00236",
+				"P00240",
+				"P00242",
+				"P00244",
+				"P00248",
+				"P00245",
+				"P00250",
+				"P00252"
+			],
+			"bench": [
+				"P00232",
+				"P00235",
+				"P00253",
+				"P00237",
+				"P00243",
+				"P00246",
+				"P00249",
+				"P00241",
+				"P00239"
+			],
+			"reserves": [
+				"P00247",
+				"P00251",
+				"P00233"
+			]
+		},
+		"captain": "P00234",
+		"takers": {
+			"penalty": "P00252",
+			"free_kick": "P00244",
+			"corner": "P00244"
+		}
+	},
+	{
+		"id": "c_cas",
+		"kind": "club",
+		"name": "Deportivo Castellar",
+		"short_name": "CAS",
+		"nation": "val",
+		"league": "val_pr",
+		"city": "Castellar",
+		"stadium": "st_cas",
+		"formation": "3-5-2",
+		"tactics": "Balanced",
+		"fictional": true,
+		"data_source": "f27-generated",
+		"squad": {
+			"starting": [
+				"P00254",
+				"P00257",
+				"P00258",
+				"P00264",
+				"P00261",
+				"P00268",
+				"P00266",
+				"P00265",
+				"P00263",
+				"P00275",
+				"P00276"
+			],
+			"bench": [
+				"P00255",
+				"P00273",
+				"P00271",
+				"P00262",
+				"P00270",
+				"P00272",
+				"P00274",
+				"P00259",
+				"P00269"
+			],
+			"reserves": [
+				"P00256",
+				"P00260",
+				"P00267"
+			]
+		},
+		"captain": "P00261",
+		"takers": {
+			"penalty": "P00275",
+			"free_kick": "P00268",
+			"corner": "P00263"
+		}
+	},
+	{
+		"id": "c_ros",
+		"kind": "club",
+		"name": "Rosaleda FC",
+		"short_name": "ROS",
+		"nation": "val",
+		"league": "val_pr",
+		"city": "Rosaleda",
+		"stadium": "st_ros",
+		"formation": "4-4-2",
+		"tactics": "Low block",
+		"fictional": true,
+		"data_source": "f27-generated",
+		"squad": {
+			"starting": [
+				"P00277",
+				"P00286",
+				"P00281",
+				"P00280",
+				"P00284",
+				"P00294",
+				"P00292",
+				"P00291",
+				"P00296",
+				"P00298",
+				"P00299"
+			],
+			"bench": [
+				"P00278",
+				"P00288",
+				"P00297",
+				"P00290",
+				"P00293",
+				"P00295",
+				"P00285",
+				"P00282",
+				"P00287"
+			],
+			"reserves": [
+				"P00289",
+				"P00283",
+				"P00279"
+			]
+		},
+		"captain": "P00281",
+		"takers": {
+			"penalty": "P00297",
+			"free_kick": "P00292",
+			"corner": "P00292"
+		}
+	},
+	{
+		"id": "c_mon",
+		"kind": "club",
+		"name": "Montebravo SC",
+		"short_name": "MON",
+		"nation": "val",
+		"league": "val_pr",
+		"city": "Montebravo",
+		"stadium": "st_mon",
+		"formation": "5-3-2",
+		"tactics": "Park the bus",
+		"fictional": true,
+		"data_source": "f27-generated",
+		"squad": {
+			"starting": [
+				"P00300",
+				"P00309",
+				"P00303",
+				"P00305",
+				"P00304",
+				"P00310",
+				"P00314",
+				"P00311",
+				"P00313",
+				"P00321",
+				"P00318"
+			],
+			"bench": [
+				"P00301",
+				"P00319",
+				"P00317",
+				"P00307",
+				"P00322",
+				"P00315",
+				"P00312",
+				"P00316",
+				"P00320"
+			],
+			"reserves": [
+				"P00308",
+				"P00306",
+				"P00302"
+			]
+		},
+		"captain": "P00303",
+		"takers": {
+			"penalty": "P00321",
+			"free_kick": "P00319",
+			"corner": "P00309"
+		}
+	},
+	{
+		"id": "n_abn",
+		"kind": "national",
+		"name": "Albrenn",
+		"short_name": "ABN",
+		"nation": "abn",
+		"stadium": "st_mer",
+		"formation": "4-3-3",
+		"tactics": "Balanced",
+		"fictional": true,
+		"data_source": "f27-generated",
+		"squad": {
+			"starting": [
+				"P00001",
+				"P00097",
+				"P00004",
+				"P00005",
+				"P00077",
+				"P00013",
+				"P00014",
+				"P00107",
+				"P00225",
+				"P00114",
+				"P00018"
+			],
+			"bench": [
+				"P00093",
+				"P00045",
+				"P00109",
+				"P00212",
+				"P00111",
+				"P00060",
+				"P00020",
+				"P00047",
+				"P00019"
+			],
+			"reserves": [
+				"P00105",
+				"P00016",
+				"P00015"
+			]
+		},
+		"captain": "P00004",
+		"takers": {
+			"penalty": "P00114",
+			"free_kick": "P00107",
+			"corner": "P00107"
+		}
+	},
+	{
+		"id": "n_val",
+		"kind": "national",
+		"name": "Valdoria",
+		"short_name": "VAL",
+		"nation": "val",
+		"stadium": "st_sie",
+		"formation": "4-2-3-1",
+		"tactics": "Possession",
+		"fictional": true,
+		"data_source": "f27-generated",
+		"squad": {
+			"starting": [
+				"P00209",
+				"P00261",
+				"P00189",
+				"P00188",
+				"P00194",
+				"P00198",
+				"P00196",
+				"P00227",
+				"P00199",
+				"P00206",
+				"P00229"
+			],
+			"bench": [
+				"P00231",
+				"P00215",
+				"P00200",
+				"P00219",
+				"P00268",
+				"P00218",
+				"P00242",
+				"P00238",
+				"P00207"
+			],
+			"reserves": [
+				"P00281",
+				"P00257",
+				"P00277"
+			]
+		},
+		"captain": "P00189",
+		"takers": {
+			"penalty": "P00206",
+			"free_kick": "P00229",
+			"corner": "P00215"
+		}
+	},
+	{
+		"id": "n_esm",
+		"kind": "national",
+		"name": "Estmark",
+		"short_name": "ESM",
+		"nation": "esm",
+		"stadium": "st_n_esm",
+		"formation": "4-4-2",
+		"tactics": "High press",
+		"fictional": true,
+		"data_source": "f27-generated",
+		"squad": {
+			"starting": [
+				"P00002",
+				"P00217",
+				"P00120",
+				"P00234",
+				"P00310",
+				"P00248",
+				"P00058",
+				"P00012",
+				"P00112",
+				"P00068",
+				"P00133"
+			],
+			"bench": [
+				"P00139",
+				"P00029",
+				"P00006",
+				"P00110",
+				"P00250",
+				"P00319",
+				"P00294",
+				"P00211",
+				"P00098"
+			],
+			"reserves": [
+				"P00063",
+				"P00228",
+				"P00302"
+			]
+		},
+		"captain": "P00120",
+		"takers": {
+			"penalty": "P00068",
+			"free_kick": "P00133",
+			"corner": "P00133"
+		}
+	},
+	{
+		"id": "n_kld",
+		"kind": "national",
+		"name": "Kalindor",
+		"short_name": "KLD",
+		"nation": "kld",
+		"stadium": "st_n_kld",
+		"formation": "4-3-3",
+		"tactics": "Counter-attack",
+		"fictional": true,
+		"data_source": "f27-generated",
+		"squad": {
+			"starting": [
+				"P00185",
+				"P00010",
+				"P00096",
+				"P00050",
+				"P00008",
+				"P00129",
+				"P00292",
+				"P00244",
+				"P00204",
+				"P00022",
+				"P00202"
+			],
+			"bench": [
+				"P00024",
+				"P00043",
+				"P00205",
+				"P00121",
+				"P00135",
+				"P00079",
+				"P00136",
+				"P00173",
+				"P00089"
+			],
+			"reserves": [
+				"P00044",
+				"P00137",
+				"P00187"
+			]
+		},
+		"captain": "P00096",
+		"takers": {
+			"penalty": "P00022",
+			"free_kick": "P00022",
+			"corner": "P00010"
+		}
+	}
+]

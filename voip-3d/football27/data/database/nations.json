@@ -1,0 +1,58 @@
+[
+	{
+		"id": "abn",
+		"name": "Albrenn",
+		"code": "ABN",
+		"fictional": true,
+		"data_source": "f27-generated"
+	},
+	{
+		"id": "crv",
+		"name": "Corvenia",
+		"code": "CRV",
+		"fictional": true,
+		"data_source": "f27-generated"
+	},
+	{
+		"id": "esm",
+		"name": "Estmark",
+		"code": "ESM",
+		"fictional": true,
+		"data_source": "f27-generated"
+	},
+	{
+		"id": "kld",
+		"name": "Kalindor",
+		"code": "KLD",
+		"fictional": true,
+		"data_source": "f27-generated"
+	},
+	{
+		"id": "nvr",
+		"name": "Nuevara",
+		"code": "NVR",
+		"fictional": true,
+		"data_source": "f27-generated"
+	},
+	{
+		"id": "srt",
+		"name": "Saranto",
+		"code": "SRT",
+		"fictional": true,
+		"data_source": "f27-generated"
+	},
+	{
+		"id": "tmr",
+		"name": "Tamaru",
+		"code": "TMR",
+		"fictional": true,
+		"data_source": "f27-generated"
+	},
+	{
+		"id": "val",
+		"name": "Valdoria",
+		"code": "VAL",
+		"fictional": true,
+		"data_source": "f27-generated"
+	}
+]

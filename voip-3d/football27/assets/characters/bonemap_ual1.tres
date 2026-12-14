@@ -1,0 +1,29 @@
+[gd_resource type="BoneMap" load_steps=2 format=3]
+
+[sub_resource type="SkeletonProfileHumanoid" id="1"]
+
+[resource]
+profile = SubResource("1")
+bone_map/Root = &"root"
+bone_map/Hips = &"DEF-hips"
+bone_map/Spine = &"DEF-spine.001"
+bone_map/Chest = &"DEF-spine.002"
+bone_map/UpperChest = &"DEF-spine.003"
+bone_map/Neck = &"DEF-neck"
+bone_map/Head = &"DEF-head"
+bone_map/LeftShoulder = &"DEF-shoulder.L"
+bone_map/LeftUpperArm = &"DEF-upper_arm.L"
+bone_map/LeftLowerArm = &"DEF-forearm.L"
+bone_map/LeftHand = &"DEF-hand.L"
+bone_map/LeftUpperLeg = &"DEF-thigh.L"
+bone_map/LeftLowerLeg = &"DEF-shin.L"
+bone_map/LeftFoot = &"DEF-foot.L"
+bone_map/LeftToes = &"DEF-toe.L"
+bone_map/RightShoulder = &"DEF-shoulder.R"
+bone_map/RightUpperArm = &"DEF-upper_arm.R"
+bone_map/RightLowerArm = &"DEF-forearm.R"
+bone_map/RightHand = &"DEF-hand.R"
+bone_map/RightUpperLeg = &"DEF-thigh.R"
+bone_map/RightLowerLeg = &"DEF-shin.R"
+bone_map/RightFoot = &"DEF-foot.R"
+bone_map/RightToes = &"DEF-toe.R"
