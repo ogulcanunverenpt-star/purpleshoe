@@ -23,6 +23,8 @@ var away_name := "HARBOURSIDE"
 
 var style: StadiumStyle
 var atmo: Dictionary
+## Scales the sun and ambient light on the pitch; 1.0 keeps the default look.
+@export_range(0.2, 1.5) var light_scale := 1.0
 var environment: Environment
 var sun: DirectionalLight3D
 var sky_mat: ShaderMaterial
@@ -266,6 +268,8 @@ func _build_environment() -> void:
 
 func _apply_atmosphere() -> void:
 	Atmosphere.apply(atmo, environment, sun, sky_mat)
+	sun.light_energy *= light_scale
+	environment.ambient_light_energy *= light_scale
 	var lights := float(atmo["floodlights"])
 	for m in _light_mats:
 		m.set_shader_parameter("lights_on", lights)

@@ -719,3 +719,4 @@ transform = Transform3D(-1, 0, -3.2584137e-07, 0, 1, 0, 3.2584137e-07, 0, -1, 0,
 [node name="Stadium" type="Node3D" parent="MatchEnvironment" unique_id=1368733967]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
 script = ExtResource("5_football27_stadium")
+light_scale = 0.55

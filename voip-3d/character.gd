@@ -395,7 +395,7 @@ func _update_entrance(delta: float) -> void:
 		return
 	var direction := to_target / distance
 	global_position += direction * ENTRANCE_WALK_SPEED * delta
-	rotation.y = atan2(direction.x, direction.z)
+	rotation.y = atan2(-direction.x, -direction.z)
 	_play_animation("walk" if animation_player != null and animation_player.has_animation(&"walk") else "run")
 
 func _match_server_physics(delta: float) -> void:
