@@ -41,6 +41,17 @@ const PASS_CONTACT_TIME := 0.33
 # Goalkeeper save (iClone goalkeeper_save_01); plays on a catch and holds for the lock time.
 const KEEPER_SAVE_CLIP := "mocap_15_goalkeeper_save_01"
 const KEEPER_SAVE_LOCK_TIME := 1.5
+# High balls use the iClone save clip's dive segment (its hips travel sideways between these times).
+const KEEPER_HIGH_DIVE_SOURCE := MOCAP_CLIP_DIR + "15_goalkeeper_save_01.res"
+const KEEPER_HIGH_DIVE_CLIP := &"keeper_high_save"
+const KEEPER_HIGH_DIVE_START := 4.9
+const KEEPER_HIGH_DIVE_END := 6.6
+# Launch: the keeper lowers into a stance before the clip starts, then travels to the intercept point.
+const KEEPER_LAUNCH_TIME := 0.16
+const KEEPER_LAUNCH_CROUCH := 0.22
+const KEEPER_TRAVEL_TIME := 0.35
+# Lateral reach that gives the full 0.3 rad body tilt.
+const KEEPER_REACH_TILT_BASE := 2.2
 # Time in the Soccer clip where the hips start dropping (the fall); matches FALL_TACKLE_CONTACT_DELAY.
 const SOCCER_FALL_START_TIME := 1.3
 const FOOTBALL_MODEL_UTILS = preload("res://football_model_utils.gd")
@@ -123,6 +134,12 @@ var match_keeper_forward_axis := 0.0
 var match_input_sync_timer := 0.0
 var match_jump_held := false
 var match_keeper_dive_held := false
+var match_keeper_dive_age := 0.0
+var match_keeper_dive_side := 0
+var match_keeper_dive_reach := 0.9
+var match_keeper_dive_clip := &""
+var match_keeper_dive_clip_start := 0.0
+var match_keeper_dive_clip_started := false
 var match_tackle_held := false
 var match_clear_held := false
 var selection_ring: MeshInstance3D
@@ -666,6 +683,7 @@ func _process(delta: float):
 		dive_timer -= delta
 		if dive_timer <= 0.0:
 			set_diving_local(false, 0)
+	_update_match_keeper_dive(delta)
 	_keep_match_keeper_above_pitch()
 	if MatchManager.game_mode == MatchManager.MODE_MATCH:
 		if is_local_selected:
@@ -1037,33 +1055,19 @@ func _setup_match_keeper_model():
 		if animation_name == &"RESET":
 			continue
 		var animation := source_animation_player.get_animation(animation_name).duplicate(true) as Animation
-		for track_index in range(animation.get_track_count()):
-			var track_path := str(animation.track_get_path(track_index))
-			var separator := track_path.rfind(":")
-			if separator < 0:
-				continue
-			var source_bone_name := _normalized_keeper_bone_name(track_path.substr(separator + 1))
-			var target_bone_name := ""
-			for bone_index in range(match_keeper_skeleton.get_bone_count()):
-				var candidate := match_keeper_skeleton.get_bone_name(bone_index)
-				if _normalized_keeper_bone_name(candidate) == source_bone_name:
-					target_bone_name = candidate
-					break
-			if target_bone_name.is_empty():
-				continue
-			if source_bone_name.to_lower() == "hips":
-				FOOTBALL_MODEL_UTILS.scale_hips_position_track(
-					animation,
-					track_index,
-					match_keeper_skeleton,
-					match_keeper_skeleton.find_bone(target_bone_name)
-				)
-			animation.track_set_path(track_index, NodePath("%s:%s" % [skeleton_path, target_bone_name]))
+		_retarget_match_keeper_animation(animation, skeleton_path)
 		var result := library.add_animation(animation_name, animation)
 		if result != OK:
 			push_error("Could not retarget match goalkeeper animation %s: %s" % [animation_name, error_string(result)])
 		else:
 			imported_count += 1
+	var high_source := load(KEEPER_HIGH_DIVE_SOURCE) as Animation
+	if high_source != null:
+		var high_animation := high_source.duplicate(true) as Animation
+		_retarget_match_keeper_animation(high_animation, skeleton_path)
+		library.add_animation(KEEPER_HIGH_DIVE_CLIP, high_animation)
+	else:
+		push_warning("Keeper high-dive clip missing; high balls use the standard dive.")
 	if imported_count == 0:
 		push_error("No goalkeeper dive animations could be retargeted for match mode.")
 		match_keeper_animation.queue_free()
@@ -1080,6 +1084,30 @@ func _normalized_keeper_bone_name(bone_name: String) -> String:
 	if suffix_index >= 0 and normalized_name.substr(suffix_index + 1).is_valid_int():
 		normalized_name = normalized_name.substr(0, suffix_index)
 	return normalized_name
+
+func _retarget_match_keeper_animation(animation: Animation, skeleton_path: NodePath) -> void:
+	for track_index in range(animation.get_track_count()):
+		var track_path := str(animation.track_get_path(track_index))
+		var separator := track_path.rfind(":")
+		if separator < 0:
+			continue
+		var source_bone_name := _normalized_keeper_bone_name(track_path.substr(separator + 1))
+		var target_bone_name := ""
+		for bone_index in range(match_keeper_skeleton.get_bone_count()):
+			var candidate := match_keeper_skeleton.get_bone_name(bone_index)
+			if _normalized_keeper_bone_name(candidate) == source_bone_name:
+				target_bone_name = candidate
+				break
+		if target_bone_name.is_empty():
+			continue
+		if source_bone_name.to_lower() == "hips":
+			FOOTBALL_MODEL_UTILS.scale_hips_position_track(
+				animation,
+				track_index,
+				match_keeper_skeleton,
+				match_keeper_skeleton.find_bone(target_bone_name)
+			)
+		animation.track_set_path(track_index, NodePath("%s:%s" % [skeleton_path, target_bone_name]))
 
 func _cache_match_keeper_leg_bones():
 	for bone_suffix in ["LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot"]:
@@ -1339,26 +1367,31 @@ func stop_goal_celebration_local() -> void:
 		current_animation = ""
 		_play_animation("Idle")
 
-func set_diving_local(active: bool, side: int):
+func set_diving_local(active: bool, side: int, reach := 0.9, high := false):
 	is_diving = active
 	if match_keeper_model != null:
 		if active:
 			match_keeper_dive_start_y = position.y
-			dive_timer = 0.72
+			match_keeper_dive_age = 0.0
+			match_keeper_dive_side = side
+			match_keeper_dive_reach = reach
+			match_keeper_dive_clip_started = false
 			match_keeper_movement_axis = 0.0
 			match_keeper_forward_axis = 0.0
-			match_keeper_model.rotation.x = 0.0
-			match_keeper_model.rotation.z = 0.0
+			match_keeper_model.scale = match_keeper_base_scale
 			_reset_match_keeper_pose()
 			_reset_match_keeper_footwork()
-			match_keeper_model.scale = match_keeper_base_scale
-			match_keeper_model.position = match_keeper_base_position + Vector3(float(side) * 0.9, 0.0, 0.0)
-			match_keeper_model.rotation.z = float(side) * 0.3
-			$CollisionShape3D.position.x = float(side) * 0.9
-			$CollisionShape3D.rotation.z = float(side) * 0.3
-			if match_keeper_animation and match_keeper_animation.has_animation(&"mixamo_com"):
-				match_keeper_animation.play(&"mixamo_com")
-				dive_timer = match_keeper_animation.get_animation(&"mixamo_com").length
+			_apply_match_keeper_dive_offset(0.0, 0.0, 0.0)
+			dive_timer = 0.72
+			match_keeper_dive_clip = &""
+			if high and match_keeper_animation and match_keeper_animation.has_animation(KEEPER_HIGH_DIVE_CLIP):
+				match_keeper_dive_clip = KEEPER_HIGH_DIVE_CLIP
+				match_keeper_dive_clip_start = KEEPER_HIGH_DIVE_START
+				dive_timer = KEEPER_LAUNCH_TIME + KEEPER_HIGH_DIVE_END - KEEPER_HIGH_DIVE_START
+			elif match_keeper_animation and match_keeper_animation.has_animation(&"mixamo_com"):
+				match_keeper_dive_clip = &"mixamo_com"
+				match_keeper_dive_clip_start = 0.0
+				dive_timer = KEEPER_LAUNCH_TIME + match_keeper_animation.get_animation(&"mixamo_com").length
 		else:
 			position.y = match_keeper_dive_start_y
 			match_keeper_model.position = match_keeper_base_position
@@ -1366,6 +1399,7 @@ func set_diving_local(active: bool, side: int):
 			match_keeper_model.scale = match_keeper_base_scale
 			$CollisionShape3D.position.x = 0.0
 			$CollisionShape3D.rotation.z = 0.0
+			match_keeper_dive_clip = &""
 			_reset_match_keeper_pose()
 			_reset_match_keeper_footwork()
 		return
@@ -1376,6 +1410,32 @@ func set_diving_local(active: bool, side: int):
 	else:
 		rotation.z = 0.0
 		_play_animation("Idle")
+
+# Launch: the keeper lowers and leans into a stance (the contralateral leg sweep is approximated by this pose).
+# Travel: after launch the body and hitbox slide to the intercept point. High dives carry their own sideways motion in the clip, so the body stays put.
+func _update_match_keeper_dive(delta: float):
+	if not is_diving or match_keeper_model == null:
+		return
+	match_keeper_dive_age += delta
+	if not match_keeper_dive_clip_started and match_keeper_dive_age >= KEEPER_LAUNCH_TIME and not match_keeper_dive_clip.is_empty():
+		match_keeper_dive_clip_started = true
+		match_keeper_animation.play(match_keeper_dive_clip)
+		match_keeper_animation.seek(match_keeper_dive_clip_start, true)
+	var hitbox_side := float(match_keeper_dive_side) * match_keeper_dive_reach
+	if match_keeper_dive_age < KEEPER_LAUNCH_TIME:
+		var launch_t := match_keeper_dive_age / KEEPER_LAUNCH_TIME
+		_apply_match_keeper_dive_offset(0.0, KEEPER_LAUNCH_CROUCH * launch_t, 0.35 * launch_t)
+		return
+	var travel := smoothstep(0.0, 1.0, clampf((match_keeper_dive_age - KEEPER_LAUNCH_TIME) / KEEPER_TRAVEL_TIME, 0.0, 1.0))
+	var body_side := 0.0 if match_keeper_dive_clip == KEEPER_HIGH_DIVE_CLIP else hitbox_side * travel
+	_apply_match_keeper_dive_offset(body_side, KEEPER_LAUNCH_CROUCH * (1.0 - travel), 0.0, hitbox_side * travel)
+
+func _apply_match_keeper_dive_offset(body_x: float, crouch: float, lean: float, hitbox_x := 0.0):
+	match_keeper_model.position = match_keeper_base_position + Vector3(body_x, -crouch, 0.0)
+	match_keeper_model.rotation.x = lean
+	match_keeper_model.rotation.z = (body_x / KEEPER_REACH_TILT_BASE) * 0.3
+	$CollisionShape3D.position.x = hitbox_x
+	$CollisionShape3D.rotation.z = (hitbox_x / KEEPER_REACH_TILT_BASE) * 0.3
 
 func _reset_match_keeper_footwork():
 	if match_keeper_skeleton == null or match_keeper_leg_bones.size() != 6:

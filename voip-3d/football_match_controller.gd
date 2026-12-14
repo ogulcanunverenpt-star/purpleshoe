@@ -24,6 +24,11 @@ const SIX_YARD_DEPTH := 5.5
 const SHOT_DIVE_DEPTH := 35.0
 # Dive starts this many seconds before the ball arrives (dive animation takes ~0.72 s).
 const KEEPER_DIVE_LEAD := 0.55
+# Keeper reach is the lateral distance to the predicted crossing point, clamped to what a dive covers.
+const KEEPER_REACH_MIN := 0.6
+const KEEPER_REACH_MAX := 2.2
+const KEEPER_HIGH_BALL_HEIGHT := 1.15
+const KEEPER_GRAVITY := 9.8
 const PENALTY_SPOT_DISTANCE := 11.0
 const PENALTY_ARC_RADIUS := 9.15
 const CENTER_CIRCLE_RADIUS := 9.15
@@ -1170,7 +1175,8 @@ func _try_ai_keeper_dive(player: CharacterBody3D, attack_sign: float) -> void:
 		return
 	ai_keeper_dive_cooldowns[player.name] = Time.get_ticks_msec() + 1800
 	diving_peers[player.name] = Time.get_ticks_msec() + 750
-	broadcast_keeper_dive.rpc(player.name, _dive_local_side(player, 1 if intercept_x >= player.global_position.x else -1))
+	var plan := _keeper_dive_plan(player)
+	broadcast_keeper_dive.rpc(player.name, _dive_local_side(player, plan.side), plan.reach, plan.high)
 
 func try_ai_ball_action(player: CharacterBody3D) -> void:
 	if not multiplayer.is_server() or not game_started or ball == null:
@@ -2147,19 +2153,33 @@ func _start_keeper_dive(peer_id: int, actor_name: String, side: int):
 		return
 	if not _ball_in_keeper_six_yard_box(player):
 		return
-	if side == 0:
-		side = 1 if ball.global_position.x >= player.global_position.x else -1
 	diving_peers[actor_name] = Time.get_ticks_msec() + 750
-	broadcast_keeper_dive.rpc(actor_name, _dive_local_side(player, clampi(side, -1, 1)))
+	var plan := _keeper_dive_plan(player)
+	var world_side := clampi(side, -1, 1) if side != 0 else int(plan.side)
+	broadcast_keeper_dive.rpc(actor_name, _dive_local_side(player, world_side), plan.reach, plan.high)
 
 func start_ai_keeper_dive(player: CharacterBody3D, side := 0) -> void:
 	if not multiplayer.is_server() or player.role != MatchManager.ROLE_GOALKEEPER or _is_player_selected(player) or not _ball_in_keeper_six_yard_box(player):
 		return
 	diving_peers[player.name] = Time.get_ticks_msec() + 750
-	if side == 0:
-		side = 1 if ball.global_position.x >= player.global_position.x else -1
-	side = _dive_local_side(player, side)
-	broadcast_keeper_dive.rpc(player.name, side)
+	var plan := _keeper_dive_plan(player)
+	var world_side := clampi(side, -1, 1) if side != 0 else int(plan.side)
+	broadcast_keeper_dive.rpc(player.name, _dive_local_side(player, world_side), plan.reach, plan.high)
+
+# Predicts where the ball crosses the keeper's line (gravity included) to set the dive's side, reach and height.
+func _keeper_dive_plan(keeper: CharacterBody3D) -> Dictionary:
+	var time_to_line := 0.0
+	var vz := ball.linear_velocity.z
+	if absf(vz) > 0.5:
+		time_to_line = clampf((keeper.global_position.z - ball.global_position.z) / vz, 0.0, KEEPER_DIVE_LEAD)
+	var crossing := ball.global_position + ball.linear_velocity * time_to_line
+	crossing.y = maxf(crossing.y - 0.5 * KEEPER_GRAVITY * time_to_line * time_to_line, 0.0)
+	var offset_x := crossing.x - keeper.global_position.x
+	return {
+		"side": 1 if offset_x >= 0.0 else -1,
+		"reach": clampf(absf(offset_x), KEEPER_REACH_MIN, KEEPER_REACH_MAX),
+		"high": crossing.y >= KEEPER_HIGH_BALL_HEIGHT,
+	}
 
 func _dive_local_side(keeper: CharacterBody3D, world_side: int) -> int:
 	# Observed in-game: with the previous mapping both keepers dove the wrong way, so the sign is inverted here.
@@ -2179,10 +2199,10 @@ func _ball_in_keeper_six_yard_box(keeper: CharacterBody3D) -> bool:
 	return absf(ball.global_position.x) <= 9.16 and depth >= FIELD_HALF_LENGTH - SIX_YARD_DEPTH and depth <= FIELD_HALF_LENGTH
 
 @rpc("authority", "call_local", "reliable")
-func broadcast_keeper_dive(actor_name: String, side: int):
+func broadcast_keeper_dive(actor_name: String, side: int, reach: float, high: bool):
 	var player = get_player_node(actor_name)
 	if player:
-		player.set_diving_local(true, side)
+		player.set_diving_local(true, side, reach, high)
 
 @rpc("authority", "call_local", "reliable")
 func reset_ball(position: Vector3, message: String):
