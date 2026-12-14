@@ -48,6 +48,8 @@ const BALL_CONTROL_DISTANCE := 0.9
 const BALL_CONTROL_OFFSET := 0.65
 const BALL_CONTROL_STIFFNESS := 20.0
 const POWER_SHOT_WINDUP := 0.45
+# Keeper goal-kick clearance power cap: full charge would otherwise send the ball ~90 m.
+const GOAL_KICK_MAX_POWER := 0.68
 const TEAM_BLUE_COLOR := Color(0.08, 0.34, 0.95)
 const TEAM_RED_COLOR := Color(0.9, 0.08, 0.12)
 
@@ -858,6 +860,11 @@ func _script_input_for(player: CharacterBody3D, _delta: float) -> Dictionary:
 	var role_ai = _role_ai_for(player)
 	if player.role == MatchManager.ROLE_GOALKEEPER:
 		target = role_ai.keeper_target(player, attack_sign)
+	elif set_piece_active and set_piece_kind == "throw_in" and player.name != set_piece_taker_name:
+		target = _throw_in_target(player, attack_sign)
+	elif _is_aerial_ball_chaser(player):
+		# Run under a high ball so the header logic can fire on contact.
+		target = Vector3(ball.global_position.x, 0.0, ball.global_position.z)
 	else:
 		var cross_target: Dictionary = cross_run_assignments.get(player.name, {})
 		if cross_target.get("kind", "") == "receive" and (pass_receiver_name != player.name or not ball_owner_name.is_empty()):
@@ -944,6 +951,47 @@ func _ai_press_candidate(team: int, position: Vector3, carrier: CharacterBody3D)
 	if goal_side != null and goal_side_distance <= nearest_distance + 4.0:
 		return goal_side
 	return nearest
+
+func _flat_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+# Throw-in: the two outfield teammates nearest the ball chase it; everyone else spreads into open lanes.
+func _is_throw_in_chaser(player: CharacterBody3D) -> bool:
+	var my_distance := _flat_distance(player.global_position, ball.global_position)
+	var closer := 0
+	for child in players.get_children():
+		var mate := child as CharacterBody3D
+		if mate == null or mate == player or mate.team != player.team or mate.role != MatchManager.ROLE_PLAYER or mate.name == set_piece_taker_name:
+			continue
+		if _flat_distance(mate.global_position, ball.global_position) < my_distance:
+			closer += 1
+	return closer < 2
+
+func _throw_in_target(player: CharacterBody3D, attack_sign: float) -> Vector3:
+	var ball_flat := Vector3(ball.global_position.x, 0.0, ball.global_position.z)
+	if _is_throw_in_chaser(player):
+		return ball_flat
+	var slot := 0
+	for child in players.get_children():
+		var mate := child as CharacterBody3D
+		if mate == player:
+			break
+		if mate != null and mate.team == player.team and mate.role == MatchManager.ROLE_PLAYER and mate.name != set_piece_taker_name:
+			slot += 1
+	var lane := float(slot % 5) - 2.0
+	var depth := 10.0 + float(slot / 5) * 6.0
+	return Vector3(
+		clampf(ball_flat.x * 0.5 + lane * 8.0, -FIELD_HALF_WIDTH + 1.0, FIELD_HALF_WIDTH - 1.0),
+		0.0,
+		clampf(ball_flat.z + attack_sign * depth, -FIELD_HALF_LENGTH + 1.0, FIELD_HALF_LENGTH - 1.0)
+	)
+
+# Aerial ball: the outfield player nearest its ground position runs under it.
+func _is_aerial_ball_chaser(player: CharacterBody3D) -> bool:
+	if set_piece_active or ball == null or ball.freeze or not ball_owner_name.is_empty() or ball.global_position.y < 0.9:
+		return false
+	var ball_flat := Vector3(ball.global_position.x, 0.0, ball.global_position.z)
+	return _nearest_field_player(ball_flat, player.team) == player
 
 func _ball_carrier(team: int) -> CharacterBody3D:
 	var owner := get_player_node(ball_owner_name) as CharacterBody3D
@@ -1643,7 +1691,8 @@ func _handle_ball_action(peer_id: int, actor_name: String, direction: Vector3, p
 			direction = target - ball.global_position
 			direction.y = 0.0
 			direction = direction.normalized()
-	var safe_power = clampf(power, 0.15, 1.0)
+	var max_power := GOAL_KICK_MAX_POWER if is_taker and set_piece_kind == "goal_kick" and action == "clearance" else 1.0
+	var safe_power = clampf(power, 0.15, max_power)
 	var forward_speed := 18.0
 	var lift := 0.15
 	match action:
@@ -2174,7 +2223,7 @@ func _take_ai_set_piece(taker: CharacterBody3D) -> void:
 			else:
 				action = "clearance"
 				direction = Vector3(match_rng.randf_range(-0.45, 0.45), 0.28, attack_sign)
-				power = 0.85
+				power = GOAL_KICK_MAX_POWER
 				
 		"penalty":
 			action = "shot"
