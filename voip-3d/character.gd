@@ -95,6 +95,8 @@ var bot_skeleton: Skeleton3D
 var kick_bones: Array[int] = []
 var kick_rest_rotations: Array[Quaternion] = []
 var kick_animation_time := 0.0
+# Keeps a shot or pass clip playing until it finishes instead of locomotion replacing it.
+var action_clip_timer := 0.0
 var match_keeper_model: Node3D
 var match_keeper_base_scale := Vector3.ONE
 var match_keeper_base_position := Vector3.ZERO
@@ -648,6 +650,7 @@ func _physics_process(delta):
 	if Input.is_key_pressed(KEY_SPACE) and is_on_floor():
 		_jump()
 func _process(delta: float):
+	action_clip_timer = maxf(0.0, action_clip_timer - delta)
 	if kick_animation_time > 0.0:
 		kick_animation_time += delta
 		_update_kick_pose()
@@ -1268,6 +1271,8 @@ func play_action_local(animation_name: String):
 	if animation_player != null and animation_player.has_animation(clip_name):
 		current_animation = ""
 		_play_animation(clip_name)
+		if clip_name == "shot" or clip_name == "ball_pass":
+			action_clip_timer = animation_player.get_animation(clip_name).length
 	elif clip_name == "kick" and not human_model_active:
 		kick_animation_time = 0.001
 	elif clip_name == "tackle":
@@ -1605,7 +1610,7 @@ func sync_animation(animation_name: String, speed_scale: float):
 		animation_player.speed_scale = speed_scale
 
 func _update_movement_animation():
-	if goal_celebration_active:
+	if goal_celebration_active or action_clip_timer > 0.0:
 		return
 	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
 	if tackle_timer > 0.0:

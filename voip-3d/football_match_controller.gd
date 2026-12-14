@@ -1701,7 +1701,8 @@ func start_ball_action(kick_velocity: Vector3, curve: float, action: String, act
 			var camera_callback := Callable(get_parent(), "_on_power_shot_triggered")
 			if not actor.power_shot_triggered.is_connected(camera_callback):
 				actor.power_shot_triggered.connect(camera_callback)
-		actor.play_action_local(action)
+		# Broadcast so every peer plays the clip (the call_local RPC also runs it here on the server).
+		broadcast_player_action.rpc(actor_name, action)
 	if multiplayer.is_server():
 		ball.freeze = false
 		ball.sleeping = false
