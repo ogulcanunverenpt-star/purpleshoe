@@ -777,7 +777,7 @@ func end_set_piece_aim() -> void:
 
 func _match_action_held(action: String) -> bool:
 	match action:
-		"shot", "power_shot", "clearance":
+		"shot", "power_shot", "clearance", "knuckle":
 			return Input.is_key_pressed(KEY_D) or (set_piece_aiming and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED) \
 				or (mobile_ui.visible and (shot_button.is_pressed() if action != "power_shot" else power_shot_button.is_pressed()))
 		"pass":
@@ -801,7 +801,8 @@ func _update_match_action_charge(delta: float):
 		elif not set_piece_aiming and (Input.is_key_pressed(KEY_D) and Input.is_key_pressed(KEY_SHIFT) or (mobile_ui.visible and power_shot_button.is_pressed())):
 			next_action = "power_shot"
 		elif _match_action_held("shot"):
-			next_action = "shot"
+			# Ctrl+D is the knuckle shot; the server only honours it on free kicks.
+			next_action = "knuckle" if Input.is_key_pressed(KEY_CTRL) else "shot"
 		elif _match_action_held("pass"):
 			next_action = "pass"
 		elif _match_action_held("through"):

@@ -85,6 +85,15 @@ var foul_cooldown_until := 0
 var pending_foul: Dictionary = {}
 var restart_position := BALL_START
 var ball_curve := 0.0
+# Knuckleball (free kicks only): server-side flutter applied while the ball is in flight.
+const KNUCKLE_FREQ := 2.6
+const KNUCKLE_LATERAL_ACCEL := 55.0
+const KNUCKLE_VERTICAL_ACCEL := 22.0
+var knuckle_pending := false
+var knuckle_in_flight := false
+var knuckle_time := 0.0
+var knuckle_side := 1.0
+var knuckle_phase := 0.0
 var kickoff_team := -1
 var kickoff_wait := 0.0
 var last_ball_actor_name := ""
@@ -1650,6 +1659,13 @@ func _handle_ball_action(peer_id: int, actor_name: String, direction: Vector3, p
 		return
 	if kickoff_team >= 0 and not is_keeper and player.team != kickoff_team:
 		return
+	var knuckle := action == "knuckle"
+	if knuckle:
+		# Knuckle is a free-kick shot only: the taker's shot with no spin.
+		if not (is_taker and set_piece_kind == "free_kick"):
+			return
+		action = "shot"
+		curve = 0.0
 	if action not in ["shot", "power_shot", "pass", "through", "lofted_through", "cross", "clearance"]:
 		return
 	if not is_keeper and not is_taker and action != "clearance" and not _player_has_action_control(player):
@@ -1736,7 +1752,9 @@ func _handle_ball_action(peer_id: int, actor_name: String, direction: Vector3, p
 		var cross_receiver := _assign_cross_receiver(player, kick_velocity, intended_receiver)
 		if intended_receiver == null:
 			intended_receiver = cross_receiver
+	knuckle_pending = knuckle
 	start_ball_action.rpc(kick_velocity, clampf(curve, -1.0, 1.0), action, actor_name, String(intended_receiver.name) if intended_receiver else "")
+	knuckle_pending = false
 	if multiplayer.is_server() and action == "pass" and intended_receiver != null and not _is_player_selected(intended_receiver):
 		cross_run_assignments[intended_receiver.name] = {"kind": "receive", "position": intended_receiver.global_position, "expires": Time.get_ticks_msec() + 5000}
 
@@ -1744,6 +1762,11 @@ func _handle_ball_action(peer_id: int, actor_name: String, direction: Vector3, p
 func start_ball_action(kick_velocity: Vector3, curve: float, action: String, actor_name: String, receiver_name: String = ""):
 	ball_action_serial += 1
 	ball_owner_name = ""
+	knuckle_in_flight = knuckle_pending
+	knuckle_time = 0.0
+	if knuckle_in_flight:
+		knuckle_side = 1.0 if match_rng.randf() < 0.5 else -1.0
+		knuckle_phase = match_rng.randf() * TAU
 	pass_origin_name = actor_name if action in ["pass", "through", "lofted_through", "cross"] else ""
 	pass_receiver_name = receiver_name if not pass_origin_name.is_empty() else ""
 	pass_selection_until = Time.get_ticks_msec() + 5000 if not pass_origin_name.is_empty() else 0
@@ -1877,6 +1900,14 @@ func _update_ball_trap(delta: float) -> void:
 	ball_trap_time = maxf(0.0, ball_trap_time - delta)
 	var target := Vector3(player.velocity.x, 0.0, player.velocity.z) * 0.35
 	ball.linear_velocity = ball.linear_velocity.lerp(target, 1.0 - exp(-10.0 * delta))
+
+func _knuckle_force(t: float) -> Vector3:
+	# Unsteady lateral and vertical forces: the sign and phase are random per kick.
+	var horizontal := Vector3(ball.linear_velocity.x, 0.0, ball.linear_velocity.z)
+	var w := TAU * KNUCKLE_FREQ
+	var lateral := Vector3.UP.cross(horizontal.normalized()) * knuckle_side * sin(w * t + knuckle_phase) * KNUCKLE_LATERAL_ACCEL
+	var vertical := sin(2.0 * w * t + knuckle_phase) * KNUCKLE_VERTICAL_ACCEL
+	return (lateral + Vector3.UP * vertical) * ball.mass
 
 func _magnus_force(spin: Vector3, velocity: Vector3) -> Vector3:
 	var force := spin.cross(velocity) * 0.004
@@ -2289,7 +2320,7 @@ func _take_ai_set_piece(taker: CharacterBody3D) -> void:
 			var dist_to_goal := ball.global_position.distance_to(goal)
 			if dist_to_goal < 29.0:
 				# Doğrudan Kaleye Baraj Üstünden Falsolu Frikik
-				action = "shot"
+				action = "knuckle" if match_rng.randf() < 0.3 else "shot"
 				var aim_side := -signf(ball.global_position.x) if absf(ball.global_position.x) > 2.0 else (1.0 if match_rng.randf() < 0.5 else -1.0)
 				var target_corner := Vector3(aim_side * (GOAL_HALF_WIDTH - 0.7), 1.2, attack_sign * FIELD_HALF_LENGTH)
 				direction = target_corner - ball.global_position
@@ -2372,6 +2403,12 @@ func _physics_process(delta: float):
 		var nearest := _nearest_field_player(drop_position, -1)
 		_start_free_kick(drop_position, nearest.team if nearest != null else MatchManager.TEAM_RED, "BALL RETURNED TO PLAY | MOUSE: AIM | D/S/W/A: KICK")
 		return
+	if knuckle_in_flight:
+		if ball.linear_velocity.length() > 3.0 and ball_owner_name.is_empty():
+			knuckle_time += delta
+			ball.apply_central_force(_knuckle_force(knuckle_time))
+		else:
+			knuckle_in_flight = false
 	if ball.linear_velocity.length() > 3.0:
 		ball.apply_central_force(_magnus_force(ball.angular_velocity, ball.linear_velocity))
 	if last_ball_position.z > RED_GOAL_LINE_Z and ball.global_position.z <= RED_GOAL_LINE_Z:
