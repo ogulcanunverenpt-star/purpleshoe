@@ -30,6 +30,9 @@ const FALL_FLAT_ANIMATION_SCENE = preload("res://Assets/FootballHuman/Fall Flat.
 const CR7_SLIDE_TACKLE_ANIMATION = preload("res://Assets/FootballHuman/Tackle Clips/cr7_slide_tackle.res")
 const CR7_SLIDE_REST_POSE_PATH := "res://Assets/FootballHuman/Tackle Clips/cr7_slide_tackle_rest.json"
 const SOCCER_FALL_TACKLE_ANIMATION = preload("res://Assets/FootballHuman/Tackle Clips/soccer_tackle.res")
+# Mesh-free shot (D) and through-ball pass (W) clips extracted from Strike Foward Jog.fbx / Soccer Pass.fbx.
+const STRIKE_SHOT_ANIMATION = preload("res://Assets/FootballHuman/Action Clips/strike_shot.res")
+const SOCCER_PASS_ANIMATION = preload("res://Assets/FootballHuman/Action Clips/soccer_pass.res")
 # Time in the Soccer clip where the hips start dropping (the fall); matches FALL_TACKLE_CONTACT_DELAY.
 const SOCCER_FALL_START_TIME := 1.3
 const FOOTBALL_MODEL_UTILS = preload("res://football_model_utils.gd")
@@ -818,7 +821,9 @@ func _request_action(action: String, power: float):
 		if human_model_active:
 			if action == "clearance":
 				_play_animation("keeper_kick")
-			elif action == "pass" or action == "through" or action == "cross":
+			elif action == "through":
+				_play_animation("ball_pass" if animation_player != null and animation_player.has_animation(&"ball_pass") else "pass")
+			elif action == "pass" or action == "cross":
 				_play_animation("pass")
 		var direction: Vector3 = match_action_direction() if MatchManager.game_mode == MatchManager.MODE_MATCH else -$Camera3D.global_transform.basis.z
 		game.request_ball_action(direction, power, 0.0, action, name if MatchManager.game_mode == MatchManager.MODE_MATCH else "")
@@ -1248,10 +1253,12 @@ func play_action_local(animation_name: String):
 		return
 	var clip_name := animation_name
 	match animation_name:
-		"kick", "shot", "clearance":
+		"kick", "clearance":
 			clip_name = "kick"
+		"shot":
+			clip_name = "shot" if animation_player != null and animation_player.has_animation(&"shot") else "kick"
 		"through", "lofted_through":
-			clip_name = "pass"
+			clip_name = "ball_pass" if animation_player != null and animation_player.has_animation(&"ball_pass") else "pass"
 		"header":
 			clip_name = "jump"
 		"slide_tackle":
@@ -1419,6 +1426,8 @@ func _setup_animations():
 				FOOTBALL_MODEL_UTILS.load_rest_pose(CR7_SLIDE_REST_POSE_PATH)
 			)
 			_install_match_tackle_animation(SOCCER_FALL_TACKLE_ANIMATION, &"tackle")
+			_install_match_tackle_animation(STRIKE_SHOT_ANIMATION, &"shot")
+			_install_match_tackle_animation(SOCCER_PASS_ANIMATION, &"ball_pass")
 			for celebration_name in FOOTBALL_MODEL_UTILS.GOAL_CELEBRATION_SCENES:
 				_install_match_animation(
 					FOOTBALL_MODEL_UTILS.GOAL_CELEBRATION_SCENES[celebration_name],
