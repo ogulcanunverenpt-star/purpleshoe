@@ -260,13 +260,6 @@ script = ExtResource("1_0wfp1")
 
 [node name="GameController" type="Node" parent="." unique_id=1671020393]
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=648065610]
-transform = Transform3D(-0.866023, -0.433016, 0.250001, 0, 0.499998, 0.866027, -0.500003, 0.749999, -0.43301, 0, 0, 0)
-shadow_enabled = true
-
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=785989405]
-environment = SubResource("Environment_rqxcu")
-
 [node name="players" type="Node3D" parent="." unique_id=571373586]
 
 [node name="MultiplayerSpawner" type="MultiplayerSpawner" parent="players" unique_id=1859750601]
@@ -285,9 +278,10 @@ current = true
 [node name="MatchEnvironment" type="Node3D" parent="." unique_id=654154534]
 
 [node name="MatchPitchGround" type="CSGBox3D" parent="MatchEnvironment" unique_id=18405143]
-transform = Transform3D(1.0395249, 0, 0, 0, 1.0395249, 0, 0, 0, 1.0395249, 0.50180244, -0.5, 2.4209685)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+visible = false
 use_collision = true
-size = Vector3(78.96149, 1, 112.9339)
+size = Vector3(68, 1, 105)
 material = SubResource("StandardMaterial3D_fj7yv")
 
 [node name="TouchlineLeft" type="MeshInstance3D" parent="MatchEnvironment" unique_id=1484954864]
