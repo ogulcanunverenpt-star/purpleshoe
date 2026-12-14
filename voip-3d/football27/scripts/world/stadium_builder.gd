@@ -379,7 +379,7 @@ func _multimesh(mesh: Mesh, buf: PackedFloat32Array, colors: bool, custom: bool,
 func _build_ground() -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(FieldDims.LENGTH + 2.0 * style.setback.x + 4.0, FieldDims.WIDTH + 2.0 * style.setback.y + 4.0)
-	pitch_mat = _shader_mat("res://football27/shaders/pitch.gdshader", {"mow": style.mow, "tech_areas": true})
+	pitch_mat = _shader_mat("res://football27/shaders/pitch.gdshader", {"mow": style.mow, "tech_areas": true, "local_space": true})
 	var g := _mesh(pm, pitch_mat, Transform3D.IDENTITY, false)
 	g.name = "Pitch"
 

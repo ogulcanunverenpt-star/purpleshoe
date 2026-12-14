@@ -285,136 +285,163 @@ size = Vector3(68, 1, 105)
 material = SubResource("StandardMaterial3D_fj7yv")
 
 [node name="TouchlineLeft" type="MeshInstance3D" parent="MatchEnvironment" unique_id=1484954864]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 0.012, 0)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("BoxMesh_aqk2v")
 
 [node name="TouchlineRight" type="MeshInstance3D" parent="MatchEnvironment" unique_id=1846327982]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 0.012, 0)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("BoxMesh_036b0")
 
 [node name="EndlineNear" type="MeshInstance3D" parent="MatchEnvironment" unique_id=357564559]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, -52.5)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("BoxMesh_dwbse")
 
 [node name="EndlineFar" type="MeshInstance3D" parent="MatchEnvironment" unique_id=767270305]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 52.5)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("BoxMesh_pkg7o")
 
 [node name="HalfwayLine" type="MeshInstance3D" parent="MatchEnvironment" unique_id=955846483]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 0)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("BoxMesh_gbfbk")
 
 [node name="CenterCircle" type="MeshInstance3D" parent="MatchEnvironment" unique_id=590986314]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
 material_override = SubResource("StandardMaterial3D_centerwhite")
 mesh = SubResource("ArrayMesh_ioo17")
 
 [node name="CenterSpot" type="MeshInstance3D" parent="MatchEnvironment" unique_id=1235934989]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("CylinderMesh_wse8f")
 
 [node name="PenaltyBoxTop-1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=1861204114]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, -36)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("BoxMesh_ic0uy")
 
 [node name="PenaltyBoxLeft-1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=1379054525]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.15, 0.012, -44.25)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("BoxMesh_k3n1d")
 
 [node name="PenaltyBoxRight-1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=2097972623]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.15, 0.012, -44.25)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("BoxMesh_2o6r5")
 
 [node name="SixYardTop-1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=1443258251]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, -47)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("BoxMesh_70uel")
 
 [node name="SixYardLeft-1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=152260134]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.16, 0.012, -49.75)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("BoxMesh_hiqwa")
 
 [node name="SixYardRight-1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=1475640667]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.16, 0.012, -49.75)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("BoxMesh_2u3nc")
 
 [node name="PenaltySpot-1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=237698696]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, -41.5)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("CylinderMesh_udxuc")
 
 [node name="PenaltyArc-1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=1645266096]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, -41.5)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("ArrayMesh_ikiii")
 
 [node name="PenaltyBoxTop1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=1690513405]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 36)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("BoxMesh_cbp6q")
 
 [node name="PenaltyBoxLeft1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=1489020868]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.15, 0.012, 44.25)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("BoxMesh_26xuy")
 
 [node name="PenaltyBoxRight1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=1395775209]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.15, 0.012, 44.25)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("BoxMesh_bc84e")
 
 [node name="SixYardTop1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=666318969]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 47)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("BoxMesh_wukud")
 
 [node name="SixYardLeft1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=1151501689]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.16, 0.012, 49.75)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("BoxMesh_il2jm")
 
 [node name="SixYardRight1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=1575733258]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.16, 0.012, 49.75)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("BoxMesh_wjb0r")
 
 [node name="PenaltySpot1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=2017260826]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 41.5)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("CylinderMesh_mc2jv")
 
 [node name="PenaltyArc1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=1899101826]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 41.5)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("ArrayMesh_bo7i5")
 
 [node name="CornerArc-1_0_-1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=655088362]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 0.025, -52.5)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("ArrayMesh_4h6ng")
 
 [node name="CornerArc-1_0_1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=459269826]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 0.025, 52.5)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("ArrayMesh_o3ebs")
 
 [node name="CornerArc1_0_-1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=1591925157]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 0.025, -52.5)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("ArrayMesh_k83mh")
 
 [node name="CornerArc1_0_1_0" type="MeshInstance3D" parent="MatchEnvironment" unique_id=1375725588]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 0.025, 52.5)
 material_override = SubResource("StandardMaterial3D_tlwt5")
 mesh = SubResource("ArrayMesh_qktwf")

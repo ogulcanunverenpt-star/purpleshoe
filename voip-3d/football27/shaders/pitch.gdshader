@@ -22,12 +22,16 @@ uniform float rain = 0.0;
 uniform float wear_amount = 1.0;
 uniform vec2 pitch_origin = vec2(0.0);
 uniform bool tech_areas = true;
+// Markings follow the mesh's own axes (so the stadium can be rotated) instead of world XZ.
+uniform bool local_space = false;
 uniform vec2 tech_x = vec2(6.5, 17.5);    // bench technical area |x| range (main-stand side)
 
 varying vec3 wpos;
+varying vec2 lpos;
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	lpos = VERTEX.xz;
 }
 
 float hash(vec2 p) {
@@ -121,7 +125,7 @@ float mow_pattern(vec2 p) {
 }
 
 void fragment() {
-	vec2 p = wpos.xz - pitch_origin;
+	vec2 p = (local_space ? lpos : wpos.xz) - pitch_origin;
 	vec2 q = abs(p);
 	bool on_pitch = q.x < half_length + 1.5 && q.y < half_width + 1.5;
 	float stripe = mow_pattern(p);
