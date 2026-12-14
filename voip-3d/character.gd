@@ -33,6 +33,9 @@ const SOCCER_FALL_TACKLE_ANIMATION = preload("res://Assets/FootballHuman/Tackle 
 # Mesh-free shot (D) and through-ball pass (W) clips extracted from Strike Foward Jog.fbx / Soccer Pass.fbx.
 const STRIKE_SHOT_ANIMATION = preload("res://Assets/FootballHuman/Action Clips/strike_shot.res")
 const SOCCER_PASS_ANIMATION = preload("res://Assets/FootballHuman/Action Clips/soccer_pass.res")
+# Time in each action clip where the foot meets the ball (peak leg swing); the ball launches at this point.
+const SHOT_CONTACT_TIME := 0.40
+const PASS_CONTACT_TIME := 0.33
 # Time in the Soccer clip where the hips start dropping (the fall); matches FALL_TACKLE_CONTACT_DELAY.
 const SOCCER_FALL_START_TIME := 1.3
 const FOOTBALL_MODEL_UTILS = preload("res://football_model_utils.gd")
@@ -1271,12 +1274,23 @@ func play_action_local(animation_name: String):
 	if animation_player != null and animation_player.has_animation(clip_name):
 		current_animation = ""
 		_play_animation(clip_name)
-		if clip_name == "shot" or clip_name == "ball_pass":
-			action_clip_timer = animation_player.get_animation(clip_name).length
+		var contact_time := _action_contact_time(clip_name)
+		if contact_time > 0.0:
+			# Start at the foot-ball contact so the ball leaves on the strike, not after the run-up.
+			animation_player.seek(contact_time, true)
+			action_clip_timer = animation_player.get_animation(clip_name).length - contact_time
 	elif clip_name == "kick" and not human_model_active:
 		kick_animation_time = 0.001
 	elif clip_name == "tackle":
 		_play_animation("fall")
+
+func _action_contact_time(clip_name: String) -> float:
+	match clip_name:
+		"shot":
+			return SHOT_CONTACT_TIME
+		"pass", "ball_pass":
+			return PASS_CONTACT_TIME
+	return 0.0
 
 func goal_celebration_duration(animation: StringName) -> float:
 	if animation_player == null:
