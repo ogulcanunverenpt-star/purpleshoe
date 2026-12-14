@@ -46,6 +46,8 @@ const FALL_TACKLE_DURATION := 2.533
 const PLAYER_SEPARATION := 0.9
 const BALL_CONTROL_DISTANCE := 0.9
 const BALL_CONTROL_OFFSET := 0.65
+const DRIBBLE_LEAD_PER_SPEED := 0.07
+const DRIBBLE_LEAD_MAX := 0.8
 const BALL_CONTROL_STIFFNESS := 20.0
 const POWER_SHOT_WINDUP := 0.45
 # Keeper goal-kick clearance power cap: full charge would otherwise send the ball ~90 m.
@@ -814,7 +816,10 @@ func update_player_dribble(player: CharacterBody3D, _movement: Vector3, _delta: 
 		return
 	var forward := -player.global_transform.basis.z
 	forward.y = 0.0
-	var target := player.global_position + forward.normalized() * BALL_CONTROL_OFFSET
+	# Lead the ball ahead of the foot in proportion to running speed, so it is pushed forward instead of glued to the boot.
+	var horizontal_speed := Vector2(player.velocity.x, player.velocity.z).length()
+	var lead := BALL_CONTROL_OFFSET + clampf(horizontal_speed * DRIBBLE_LEAD_PER_SPEED, 0.0, DRIBBLE_LEAD_MAX)
+	var target := player.global_position + forward.normalized() * lead
 	var correction := target - ball.global_position
 	correction.y = 0.0
 	var horizontal := (correction * BALL_CONTROL_STIFFNESS + Vector3(player.velocity.x, 0.0, player.velocity.z)).limit_length(18.0)

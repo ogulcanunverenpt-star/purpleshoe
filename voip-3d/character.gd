@@ -801,12 +801,15 @@ func _update_match_action_charge(delta: float):
 		shot_charge = minf(shot_charge + delta, MAX_ACTION_CHARGE_SECONDS)
 		if _get_field_arrow_input().length_squared() > 0.0 or (mobile_ui.visible and joystick.value.length() > 0.1):
 			charging_direction = match_action_direction()
+		var arrows := _get_field_arrow_input()
 		if Input.is_key_pressed(KEY_F):
-			var arrows := _get_field_arrow_input()
 			if arrows.length_squared() > 0.0:
 				selected_curve = -arrows.y / arrows.length()
 		elif charging_action == "shot" and absf(_get_curve_axis()) > 0.05:
 			selected_curve = _get_curve_axis()
+		elif charging_action in ["shot", "cross"] and absf(arrows.y) > 0.0:
+			# Left/right arrows curl the shot (Magnus) and the A falso, same sign as F+arrows.
+			selected_curve = -arrows.y / arrows.length()
 	elif not charging_action.is_empty():
 		var direction: Vector3 = -$Camera3D.global_transform.basis.z if set_piece_aiming else charging_direction
 		var action := charging_action
