@@ -360,6 +360,8 @@ static func scale_hips_position_track(
 		return
 	var source_hips_position: Vector3 = animation.track_get_key_value(track_index, 0)
 	var target_hips_height := skeleton.get_bone_pose_position(hips_bone_index).y
+	if target_hips_height <= 0.0:
+		target_hips_height = skeleton.get_bone_global_rest(hips_bone_index).origin.y
 	if absf(source_hips_position.y) <= 0.001 or target_hips_height <= 0.0:
 		return
 	var position_scale := target_hips_height / source_hips_position.y

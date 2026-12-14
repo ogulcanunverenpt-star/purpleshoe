@@ -1234,9 +1234,10 @@ func play_action_local(animation_name: String):
 		_set_match_keeper_catch_pose()
 		return
 	if animation_name == "fall_flat":
-		if animation_player != null and animation_player.has_animation(&"fall_flat"):
-			tackle_stun_timer = maxf(tackle_stun_timer, animation_player.get_animation(&"fall_flat").length)
-			_play_animation("fall_flat")
+		# Victim's fall uses the Soccer tackle clip (policeman fall), not Fall Flat.
+		if animation_player != null and animation_player.has_animation(&"tackle"):
+			tackle_stun_timer = maxf(tackle_stun_timer, animation_player.get_animation(&"tackle").length)
+			_play_animation("tackle")
 		else:
 			tackle_stun_timer = maxf(tackle_stun_timer, 0.9)
 			_play_animation("fall")
