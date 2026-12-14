@@ -1409,6 +1409,8 @@ func _setup_animations():
 			_install_match_fall_flat_animation()
 			_install_match_tackle_animation(CR7_SLIDE_TACKLE_ANIMATION, &"slide_tackle")
 			_install_match_tackle_animation(SOCCER_FALL_TACKLE_ANIMATION, &"tackle")
+			if not animation_player.animation_finished.is_connected(_on_tackle_animation_finished):
+				animation_player.animation_finished.connect(_on_tackle_animation_finished)
 			for celebration_name in FOOTBALL_MODEL_UTILS.GOAL_CELEBRATION_SCENES:
 				_install_match_animation(
 					FOOTBALL_MODEL_UTILS.GOAL_CELEBRATION_SCENES[celebration_name],
@@ -1578,6 +1580,13 @@ func sync_animation(animation_name: String, speed_scale: float):
 			current_animation = animation_name
 			animation_player.play(animation_name)
 		animation_player.speed_scale = speed_scale
+
+func _on_tackle_animation_finished(animation_name: StringName):
+	# A slide ends on the ground, so the falling part plays the Soccer Tackle clip.
+	if animation_name == &"slide_tackle" and tackle_clip_name == "slide_tackle":
+		tackle_clip_name = "tackle"
+		current_animation = ""
+		_play_animation("tackle")
 
 func _update_movement_animation():
 	if goal_celebration_active:
