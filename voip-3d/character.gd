@@ -26,6 +26,9 @@ const KEEPER_DIVE_SCENE = preload("res://goalkeeper_diving_save_requested.glb")
 const HUMAN_MODEL_SCENE = preload("res://Assets/FootballHuman/Soccer Pass.fbx")
 const KICK_SOCCERBALL_ANIMATION_SCENE = preload("res://Assets/FootballHuman/Kick Soccerball.fbx")
 const FALL_FLAT_ANIMATION_SCENE = preload("res://Assets/FootballHuman/Fall Flat.fbx")
+# Mesh-free animation extracted from the Mixamo GLBs (see Assets/FootballHuman/Tackle Clips).
+const CR7_SLIDE_TACKLE_ANIMATION = preload("res://Assets/FootballHuman/Tackle Clips/cr7_slide_tackle.res")
+const SOCCER_FALL_TACKLE_ANIMATION = preload("res://Assets/FootballHuman/Tackle Clips/soccer_tackle.res")
 const FOOTBALL_MODEL_UTILS = preload("res://football_model_utils.gd")
 const ENTRANCE_WALK_SPEED := 4.0
 
@@ -59,6 +62,7 @@ var keeper_space_pressed := false
 var keeper_aim_side := 0
 var selected_curve := 0.0
 var tackle_timer := 0.0
+var tackle_clip_name := "tackle"
 var tackle_stun_timer := 0.0
 var goal_celebration_active := false
 var tackle_key_held := false
@@ -1245,7 +1249,9 @@ func play_action_local(animation_name: String):
 		"header":
 			clip_name = "jump"
 		"slide_tackle":
-			clip_name = "tackle"
+			clip_name = "slide_tackle" if animation_player != null and animation_player.has_animation(&"slide_tackle") else "tackle"
+	if animation_name == "tackle" or animation_name == "slide_tackle":
+		tackle_clip_name = clip_name
 	if animation_player != null and animation_player.has_animation(clip_name):
 		current_animation = ""
 		_play_animation(clip_name)
@@ -1401,6 +1407,8 @@ func _setup_animations():
 				&"kick"
 			)
 			_install_match_fall_flat_animation()
+			_install_match_tackle_animation(CR7_SLIDE_TACKLE_ANIMATION, &"slide_tackle")
+			_install_match_tackle_animation(SOCCER_FALL_TACKLE_ANIMATION, &"tackle")
 			for celebration_name in FOOTBALL_MODEL_UTILS.GOAL_CELEBRATION_SCENES:
 				_install_match_animation(
 					FOOTBALL_MODEL_UTILS.GOAL_CELEBRATION_SCENES[celebration_name],
@@ -1473,6 +1481,27 @@ func _install_match_animation(
 					FOOTBALL_MODEL_UTILS.remove_locomotion_root_motion(animation, track)
 		animation.loop_mode = Animation.LOOP_NONE
 		_match_animation_cache[cache_key] = animation
+	_add_match_library_animation(target_animation_name, animation)
+
+func _install_match_tackle_animation(source_animation: Animation, target_animation_name: StringName) -> void:
+	var target_skeletons := active_model.find_children("*", "Skeleton3D", true, false)
+	if target_skeletons.is_empty():
+		push_error("The match player model has no Skeleton3D for animation %s." % target_animation_name)
+		return
+	var animation := FOOTBALL_MODEL_UTILS.retarget_animation(
+		source_animation, active_model, target_skeletons[0] as Skeleton3D, true
+	)
+	if animation.get_track_count() == 0:
+		push_error("Tackle animation %s has no bones compatible with the match player model." % target_animation_name)
+		return
+	for track in range(animation.get_track_count()):
+		if animation.track_get_type(track) == Animation.TYPE_POSITION_3D \
+				and FOOTBALL_MODEL_UTILS._normalized_bone_name(String(animation.track_get_path(track).get_subname(0))) == "hips":
+			FOOTBALL_MODEL_UTILS.remove_locomotion_root_motion(animation, track)
+	animation.loop_mode = Animation.LOOP_NONE
+	_add_match_library_animation(target_animation_name, animation)
+
+func _add_match_library_animation(target_animation_name: StringName, animation: Animation) -> void:
 	var library: AnimationLibrary
 	if animation_player.has_animation_library(&""):
 		library = animation_player.get_animation_library(&"")
@@ -1555,11 +1584,10 @@ func _update_movement_animation():
 		return
 	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
 	if tackle_timer > 0.0:
-		_play_animation(
-			"tackle"
-			if animation_player != null and animation_player.has_animation(&"tackle")
-			else "fall"
-		)
+		var tackle_clip := tackle_clip_name
+		if animation_player == null or not animation_player.has_animation(tackle_clip):
+			tackle_clip = "fall"
+		_play_animation(tackle_clip)
 	elif is_diving:
 		_play_animation("fall")
 	elif not is_on_floor():
@@ -1586,6 +1614,7 @@ func _start_tackle(slide := false):
 			match_game.request_player_action("slide_tackle" if slide else "tackle", name)
 		return
 	tackle_timer = 0.7
+	tackle_clip_name = "tackle"
 	var forward = -global_transform.basis.z
 	velocity.x = forward.x * TACKLE_SPEED
 	velocity.z = forward.z * TACKLE_SPEED

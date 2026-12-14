@@ -37,6 +37,11 @@ const RED_GOAL_LINE_Z := -FIELD_HALF_LENGTH
 const BLUE_GOAL_LINE_Z := FIELD_HALF_LENGTH
 const BALL_LAYER := 4
 const TACKLE_SPEED := 9.0
+# Contact happens when the tackling foot reaches the ball in the animation (CR7 slide ~0.5 s, Soccer Tackle ~0.8 s).
+const SLIDE_TACKLE_CONTACT_DELAY := 0.5
+const FALL_TACKLE_CONTACT_DELAY := 0.8
+const SLIDE_TACKLE_DURATION := 1.0
+const FALL_TACKLE_DURATION := 1.4
 const PLAYER_SEPARATION := 0.9
 const BALL_CONTROL_DISTANCE := 0.9
 const BALL_CONTROL_OFFSET := 0.65
@@ -1874,7 +1879,7 @@ func _handle_tackle(peer_id: int, actor_name: String, slide := false):
 	if direction.length_squared() < 0.01:
 		direction = -player.global_transform.basis.z
 	_play_tackle_attempt(player, direction.normalized(), slide)
-	_resolve_tackle_contact(player, opponent, direction.normalized())
+	_schedule_tackle_contact(player, opponent, direction.normalized(), slide)
 
 func _nearest_opponent_to_player(player: CharacterBody3D) -> CharacterBody3D:
 	var nearest: CharacterBody3D
@@ -1895,12 +1900,20 @@ func _play_tackle_attempt(player: CharacterBody3D, direction: Vector3, slide := 
 		return
 	direction = direction.normalized()
 	player.rotation.y = atan2(-direction.x, -direction.z)
-	player.tackle_timer = 0.9 if slide else 0.7
+	player.tackle_timer = SLIDE_TACKLE_DURATION if slide else FALL_TACKLE_DURATION
 	player.contact_impulse = (player.contact_impulse + direction * (3.4 if slide else 2.0)).limit_length(5.0)
 	broadcast_player_action.rpc(player.name, "slide_tackle" if slide else "tackle")
 
 func _resolve_tackle(tackler: CharacterBody3D, opponent: CharacterBody3D, direction: Vector3) -> void:
 	_play_tackle_attempt(tackler, direction)
+	_schedule_tackle_contact(tackler, opponent, direction, false)
+
+# The ball and opponent react when the tackling foot reaches them in the animation, not when the key is pressed.
+func _schedule_tackle_contact(tackler: CharacterBody3D, opponent: CharacterBody3D, direction: Vector3, slide: bool) -> void:
+	var contact_delay := SLIDE_TACKLE_CONTACT_DELAY if slide else FALL_TACKLE_CONTACT_DELAY
+	await get_tree().create_timer(contact_delay).timeout
+	if not game_started or not is_instance_valid(tackler) or not is_instance_valid(opponent) or ball == null or ball.freeze:
+		return
 	_resolve_tackle_contact(tackler, opponent, direction)
 
 func _resolve_tackle_contact(tackler: CharacterBody3D, opponent: CharacterBody3D, direction: Vector3) -> void:
